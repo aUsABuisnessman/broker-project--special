@@ -104,12 +104,6 @@ export const loadBrokerConfig = async (localConfigForTest?) => {
     throw refError;
   }
 
-  if (config.caCert) {
-    config.caCert = fs.readFileSync(
-      path.resolve(process.cwd(), config.caCert as string),
-    );
-  }
-
   for (const [key, value] of Object.entries(config)) {
     if (
       (key.endsWith('Pool') || key.endsWith('_POOL')) &&
@@ -262,6 +256,9 @@ export const expandConfigObjectRecursively = (
   objToExpand: Object,
   referenceConfig: Object,
 ) => {
+  if (objToExpand === undefined || objToExpand === null) {
+    return objToExpand as any;
+  }
   for (const key of Object.keys(objToExpand)) {
     if (typeof objToExpand[key] == 'string') {
       objToExpand[key] = expandValue(referenceConfig, objToExpand[key]);

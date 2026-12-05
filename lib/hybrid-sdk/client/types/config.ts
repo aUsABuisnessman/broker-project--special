@@ -7,6 +7,7 @@ interface BrokerClient {
   HTTPS_CERT: string;
   HTTPS_KEY: string;
   INSECURE_DOWNSTREAM: string;
+  IPV6_CONNECTIVITY_CHECK_ENABLED: string;
   PREFLIGHT_CHECKS_ENABLED: string;
 }
 
@@ -37,7 +38,7 @@ export type Config = BackendAPI &
   Record<string, any>;
 
 export interface ConnectionValidations {
-  validations: ConnectionValidation[];
+  validations?: ConnectionValidation[];
 }
 
 export interface ConnectionValidation {
@@ -50,6 +51,7 @@ export interface ConnectionValidation {
 
 export interface ConnectionHeaderAuth {
   type: 'header';
+  name?: string;
   value: string;
 }
 

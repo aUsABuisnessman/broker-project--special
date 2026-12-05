@@ -1,4 +1,5 @@
 import path from 'path';
+import zlib from 'zlib';
 import version from '../../lib/hybrid-sdk/common/utils/version';
 import { axiosClient } from '../setup/axios-client';
 import {
@@ -166,13 +167,16 @@ describe('proxy requests originating from behind the broker server', () => {
     expect(response.headers['x-broker-ws-response']).not.toBeNull();
   });
 
-  it('successfully broker POST with unicode body and header values', async () => {
+  it('relays a Unicode body and Latin-1 response header', async () => {
     const response = await axiosClient.post(
       `http://localhost:${bs.port}/broker/${brokerToken}/echo-with-unicode`,
       { some: { example: 'json' } },
     );
     expect(decodeURIComponent(response.headers.test)).toEqual(
       'Special-Char-碰撞.proj',
+    );
+    expect(response.headers['content-disposition']).toEqual(
+      'attachment; filename="München.txt"',
     );
     expect(response.status).toEqual(200);
     expect(response.data).toStrictEqual({
@@ -233,6 +237,7 @@ describe('proxy requests originating from behind the broker server', () => {
     );
     expect(response.status).toEqual(401);
     expect(response.data).toStrictEqual({
+      code: 'FILTER_BLOCKED',
       message: 'blocked',
       reason:
         '[Websocket Flow][Blocked Request] Does not match any accept rule',
@@ -270,6 +275,7 @@ describe('proxy requests originating from behind the broker server', () => {
 
     expect(response.status).toEqual(401);
     expect(response.data).toStrictEqual({
+      code: 'FILTER_BLOCKED',
       message: 'blocked',
       reason:
         '[Websocket Flow][Blocked Request] Does not match any accept rule',
@@ -299,6 +305,7 @@ describe('proxy requests originating from behind the broker server', () => {
 
     expect(response.status).toEqual(401);
     expect(response.data).toStrictEqual({
+      code: 'FILTER_BLOCKED',
       message: 'blocked',
       reason:
         '[Websocket Flow][Blocked Request] Does not match any accept rule',
@@ -313,6 +320,7 @@ describe('proxy requests originating from behind the broker server', () => {
 
     expect(response.status).toEqual(401);
     expect(response.data).toStrictEqual({
+      code: 'FILTER_BLOCKED',
       message: 'blocked',
       reason:
         '[Websocket Flow][Blocked Request] Does not match any accept rule',
@@ -394,6 +402,7 @@ describe('proxy requests originating from behind the broker server', () => {
 
     expect(response.status).toEqual(401);
     expect(response.data).toStrictEqual({
+      code: 'FILTER_BLOCKED',
       message: 'blocked',
       reason:
         '[Websocket Flow][Blocked Request] Does not match any accept rule',
@@ -517,6 +526,48 @@ describe('proxy requests originating from behind the broker server', () => {
     expect(response.data).toEqual(paramRequiringCompression);
   });
 
+  describe('request bodies sent with content-encoding: gzip', () => {
+    const plaintextBody = JSON.stringify({
+      want: 'a'.repeat(2000), // over git's 1024-byte gzip threshold
+    });
+    const gzippedBody = zlib.gzipSync(Buffer.from(plaintextBody));
+
+    it('does not relay content-encoding to the downstream', async () => {
+      const response = await axiosClient.post(
+        `http://localhost:${bs.port}/broker/${brokerToken}/echo-headers`,
+        gzippedBody,
+        {
+          headers: {
+            'Content-Encoding': 'gzip',
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+
+      expect(response.status).toEqual(200);
+      expect(response.data).not.toHaveProperty('content-encoding');
+      expect(response.data['content-length']).toEqual(
+        String(Buffer.byteLength(plaintextBody)),
+      );
+    });
+
+    it('delivers the inflated body to the downstream intact', async () => {
+      const response = await axiosClient.post(
+        `http://localhost:${bs.port}/broker/${brokerToken}/echo-body`,
+        gzippedBody,
+        {
+          headers: {
+            'Content-Encoding': 'gzip',
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+
+      expect(response.status).toEqual(200);
+      expect(response.data).toEqual(JSON.parse(plaintextBody));
+    });
+  });
+
   it('successfully stream data', async () => {
     const response = await axiosClient.get(
       `http://localhost:${bs.port}/broker/${brokerToken}/test-blob/1`,
@@ -532,6 +583,17 @@ describe('proxy requests originating from behind the broker server', () => {
     expect(response.headers).toHaveProperty('test-orig-url');
     expect(response.headers['test-orig-url']).toEqual('/test-blob/1');
     expect(response.data).toEqual(String(buf));
+  });
+
+  it('relays a downstream 500 with its status unchanged', async () => {
+    const response = await axiosClient.get(
+      `http://localhost:${bs.port}/broker/${brokerToken}/test-blob/2`,
+      {
+        headers: {},
+      },
+    );
+    expect(response.status).toEqual(500);
+    expect(response.data).toEqual('Test Error');
   });
 
   it('successfully redirect POST request to git client', async () => {

@@ -1,15 +1,15 @@
-import http from 'http';
-import https from 'https';
-import { getProxyForUrl } from 'proxy-from-env';
-import { bootstrap } from 'global-agent';
+import { randomUUID } from 'crypto';
+import http from 'node:http';
+import https from 'node:https';
+import { performance } from 'node:perf_hooks';
+import { initGlobalProxy } from '../common/utils/proxy';
 import { log as logger } from '../../logs/logger';
-
 import { PostFilterPreparedRequest } from '../../broker-workload/prepareRequest';
-
 import { getConfig } from '../common/config/config';
-import { extractBrokerTokenFromUrl, maskToken } from '../common/utils/token';
+import { safeUrl } from '../common/utils/token';
 import { switchToInsecure } from './utils';
 import version from '../common/utils/version';
+
 export interface HttpResponse {
   headers: Object;
   statusCode: number | undefined;
@@ -18,31 +18,19 @@ export interface HttpResponse {
 }
 const MAX_RETRY = getConfig().MAX_RETRY || 3;
 
-if (process.env.HTTP_PROXY || process.env.http_proxy) {
-  process.env.HTTP_PROXY = process.env.HTTP_PROXY || process.env.http_proxy;
-}
-if (process.env.HTTPS_PROXY || process.env.https_proxy) {
-  process.env.HTTPS_PROXY = process.env.HTTPS_PROXY || process.env.https_proxy;
-}
-if (process.env.NO_PROXY || process.env.no_proxy) {
-  process.env.NO_PROXY = process.env.NO_PROXY || process.env.no_proxy;
-}
-
 export const makeRequestToDownstream = async (
   req: PostFilterPreparedRequest,
   retries = MAX_RETRY,
 ): Promise<HttpResponse> => {
+  const startTime = performance.now();
   const config = getConfig();
   const localRequest = req;
+  const requestId = localRequest.requestId ?? randomUUID();
+  localRequest.headers['snyk-request-id'] = requestId;
   if (config.INSECURE_DOWNSTREAM) {
     localRequest.url = switchToInsecure(localRequest.url);
   }
-  const proxyUri = getProxyForUrl(localRequest.url);
-  if (proxyUri) {
-    bootstrap({
-      environmentVariableNamespace: '',
-    });
-  }
+  initGlobalProxy(localRequest.url);
   localRequest.headers['x-broker-origin-ua'] =
     localRequest.headers['user-agent'] ?? 'not-provided';
   localRequest.headers['user-agent'] = `Snyk Broker Client ${version}`;
@@ -68,27 +56,28 @@ export const makeRequestToDownstream = async (
 
           // The whole response has been received.
           response.on('end', () => {
+            const requestDurationMs = performance.now() - startTime;
             if (
               response.statusCode &&
               response.statusCode >= 200 &&
               response.statusCode < 300
             ) {
-              const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-              const maskedToken = maskToken(brokerToken);
               logger.trace(
                 {
                   statusCode: response.statusCode,
-                  url: localRequest.url.replaceAll(brokerToken, maskedToken),
+                  url: safeUrl(localRequest.url),
+                  requestDurationMs,
+                  requestId,
                 },
                 `Successful request`,
               );
             } else {
-              const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-              const maskedToken = maskToken(brokerToken);
               logger.debug(
                 {
                   statusCode: response.statusCode,
-                  url: localRequest.url.replaceAll(brokerToken, maskedToken),
+                  url: safeUrl(localRequest.url),
+                  requestDurationMs,
+                  requestId,
                 },
                 `Non 2xx HTTP Code Received`,
               );
@@ -100,9 +89,10 @@ export const makeRequestToDownstream = async (
             });
           });
           response.on('error', (error) => {
+            const requestDurationMs = performance.now() - startTime;
             if (retries > 0) {
               logger.warn(
-                { msg: localRequest.url },
+                { msg: localRequest.url, requestDurationMs, requestId },
                 `Downstream Response failed. Retrying after 500ms...`,
               );
               setTimeout(() => {
@@ -110,7 +100,7 @@ export const makeRequestToDownstream = async (
               }, 500); // Wait for 0.5 second before retrying
             } else {
               logger.error(
-                { error },
+                { error, requestDurationMs, requestId },
                 `Error getting response from downstream. Giving up after ${MAX_RETRY} retries.`,
               );
               reject(error);
@@ -120,13 +110,14 @@ export const makeRequestToDownstream = async (
       );
       // An error occurred while fetching.
       request.on('error', (error) => {
+        const requestDurationMs = performance.now() - startTime;
         if (retries > 0) {
-          const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-          const maskedToken = maskToken(brokerToken);
           logger.warn(
             {
-              url: localRequest.url.replaceAll(brokerToken, maskedToken),
+              url: safeUrl(localRequest.url),
               err: error,
+              requestDurationMs,
+              requestId,
             },
             `Request failed. Retrying after 500ms...`,
           );
@@ -134,12 +125,12 @@ export const makeRequestToDownstream = async (
             resolve(makeRequestToDownstream(localRequest, retries - 1));
           }, 500); // Wait for 0.5 second before retrying
         } else {
-          const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-          const maskedToken = maskToken(brokerToken);
           logger.error(
             {
-              url: localRequest.url.replaceAll(brokerToken, maskedToken),
+              url: safeUrl(localRequest.url),
               err: error,
+              requestDurationMs,
+              requestId,
             },
             `Error making streaming request to downstream. Giving up after ${MAX_RETRY} retries.`,
           );
@@ -162,17 +153,15 @@ export const makeStreamingRequestToDownstream = (
   req: PostFilterPreparedRequest,
   retries = MAX_RETRY,
 ): Promise<http.IncomingMessage> => {
+  const startTime = performance.now();
   const config = getConfig();
   const localRequest = req;
+  const requestId = localRequest.requestId ?? randomUUID();
+  localRequest.headers['snyk-request-id'] = requestId;
   if (config.INSECURE_DOWNSTREAM) {
     localRequest.url = switchToInsecure(localRequest.url);
   }
-  const proxyUri = getProxyForUrl(localRequest.url);
-  if (proxyUri) {
-    bootstrap({
-      environmentVariableNamespace: '',
-    });
-  }
+  initGlobalProxy(localRequest.url);
   localRequest.headers['x-broker-origin-ua'] =
     localRequest.headers['user-agent'] ?? 'not-provided';
   localRequest.headers['user-agent'] = `Snyk Broker Client ${version}`;
@@ -189,38 +178,40 @@ export const makeStreamingRequestToDownstream = (
         localRequest.url,
         options,
         (response) => {
+          const requestDurationMs = performance.now() - startTime;
           if (
             response.statusCode &&
             response.statusCode >= 200 &&
             response.statusCode < 300
           ) {
-            const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-            const maskedToken = maskToken(brokerToken);
             logger.debug(
               {
                 statusCode: response.statusCode,
-                url: localRequest.url.replaceAll(brokerToken, maskedToken),
+                url: safeUrl(localRequest.url),
                 headers: config.LOG_INFO_VERBOSE ? response.headers : {},
+                requestDurationMs,
+                requestId,
               },
               `Successful downstream request.`,
             );
           } else {
-            const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-            const maskedToken = maskToken(brokerToken);
             logger.warn(
               {
                 statusCode: response.statusCode,
-                url: localRequest.url.replaceAll(brokerToken, maskedToken),
+                url: safeUrl(localRequest.url),
                 headers: response.headers,
+                requestDurationMs,
+                requestId,
               },
               `Non 2xx HTTP Code Received`,
             );
           }
 
           response.on('error', (error) => {
+            const requestDurationMs = performance.now() - startTime;
             if (retries > 0) {
               logger.warn(
-                { msg: localRequest.url },
+                { msg: localRequest.url, requestDurationMs, requestId },
                 `Downstream Response failed. Retrying after 500ms...`,
               );
               setTimeout(() => {
@@ -230,7 +221,7 @@ export const makeStreamingRequestToDownstream = (
               }, 500); // Wait for 0.5 second before retrying
             } else {
               logger.error(
-                { error },
+                { error, requestDurationMs, requestId },
                 `Error getting response from downstream. Giving up after ${MAX_RETRY} retries.`,
               );
               reject(error);
@@ -241,13 +232,14 @@ export const makeStreamingRequestToDownstream = (
         },
       );
       request.on('error', (error) => {
+        const requestDurationMs = performance.now() - startTime;
         if (retries > 0) {
-          const brokerToken = extractBrokerTokenFromUrl(req.url);
-          const maskedToken = maskToken(brokerToken);
           logger.warn(
             {
-              url: req.url.replaceAll(brokerToken, maskedToken),
+              url: safeUrl(req.url),
               err: error,
+              requestDurationMs,
+              requestId,
             },
             `Request failed. Retrying after 500ms...`,
           );
@@ -257,12 +249,12 @@ export const makeStreamingRequestToDownstream = (
             );
           }, 500); // Wait for 0.5 second before retrying
         } else {
-          const brokerToken = extractBrokerTokenFromUrl(localRequest.url);
-          const maskedToken = maskToken(brokerToken);
           logger.error(
             {
-              url: localRequest.url.replaceAll(brokerToken, maskedToken),
+              url: safeUrl(localRequest.url),
               err: error,
+              requestDurationMs,
+              requestId,
             },
             `Error making request to downstream. Giving up after ${MAX_RETRY} retries.`,
           );
@@ -282,17 +274,15 @@ export const makeStreamingRequestToDownstream = (
 export const makeSingleRawRequestToDownstream = async (
   req: PostFilterPreparedRequest,
 ): Promise<HttpResponse> => {
+  const startTime = performance.now();
   const config = getConfig();
   const localRequest = req;
+  const requestId = localRequest.requestId ?? randomUUID();
+  localRequest.headers['snyk-request-id'] = requestId;
   if (config.INSECURE_DOWNSTREAM) {
     localRequest.url = switchToInsecure(localRequest.url);
   }
-  const proxyUri = getProxyForUrl(localRequest.url);
-  if (proxyUri) {
-    bootstrap({
-      environmentVariableNamespace: '',
-    });
-  }
+  initGlobalProxy(localRequest.url);
   localRequest.headers['x-broker-origin-ua'] =
     localRequest.headers['user-agent'] ?? 'not-provided';
   localRequest.headers['user-agent'] = `Snyk Broker Client ${version}`;
@@ -302,6 +292,7 @@ export const makeSingleRawRequestToDownstream = async (
     method: localRequest.method,
     headers: localRequest.headers as any,
     timeout: timeoutMs,
+    ...localRequest.tlsOptions,
   };
   return new Promise<HttpResponse>((resolve, reject) => {
     try {
@@ -319,6 +310,16 @@ export const makeSingleRawRequestToDownstream = async (
 
           // The whole response has been received.
           response.on('end', () => {
+            const requestDurationMs = performance.now() - startTime;
+            logger.trace(
+              {
+                statusCode: response.statusCode,
+                url: localRequest.url,
+                requestDurationMs,
+                requestId,
+              },
+              'Successful raw request',
+            );
             resolve({
               headers: response.headers,
               statusCode: response.statusCode,
@@ -328,18 +329,30 @@ export const makeSingleRawRequestToDownstream = async (
           });
           // An error occurred while fetching.
           response.on('error', (error) => {
-            logger.error({ error }, 'Error making request to downstream.');
+            const requestDurationMs = performance.now() - startTime;
+            logger.error(
+              { error, requestDurationMs, url: localRequest.url, requestId },
+              'Error making raw request to downstream.',
+            );
             reject(error);
           });
         },
       );
       request.on('error', (error) => {
-        logger.error({ error }, 'Error making request to downstream.');
+        const requestDurationMs = performance.now() - startTime;
+        logger.error(
+          { error, requestDurationMs, url: localRequest.url, requestId },
+          'Error making raw request to downstream.',
+        );
         reject(error);
       });
       request.on('timeout', () => {
+        const requestDurationMs = performance.now() - startTime;
         request.destroy(); // Abort the request if it times out
-        logger.info(`Request to URI ${localRequest.url} timed out.`);
+        logger.info(
+          { url: localRequest.url, requestDurationMs, requestId },
+          `Raw request to URI timed out.`,
+        );
         reject(new Error(`Request to URI ${localRequest.url} timed out.`));
       });
       if (localRequest.body) {

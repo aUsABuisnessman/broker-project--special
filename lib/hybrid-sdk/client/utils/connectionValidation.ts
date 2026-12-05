@@ -8,12 +8,14 @@ import { validateResponseForBitbucketPAT } from './credentials';
 export const validateConnection = async (config: ConnectionConfig) => {
   let passing = false;
   const data: Object[] = [];
-  for (let i = 0; i < config.validations.length; i++) {
-    const validation = config.validations[i] ?? {};
+  const validations = config.validations ?? [];
+  for (let i = 0; i < validations.length; i++) {
+    const validation = validations[i] ?? {};
     const method = validation?.method ?? 'GET';
     const { auth, url } = validation;
     const headers: Record<string, string> = validation?.headers ?? {};
     const originalUrl = validation.url;
+    let requestUrl = validation.url;
     const sanitisedOriginalUrl = sanitise(originalUrl);
 
     switch (auth?.type) {
@@ -23,7 +25,7 @@ export const validateConnection = async (config: ConnectionConfig) => {
         ).toString('base64')}`;
         break;
       case 'header':
-        headers['Authorization'] = `${auth.value}`;
+        headers[auth.name ?? 'Authorization'] = `${auth.value}`;
         break;
       default: {
         const parsed = parse(url);
@@ -36,7 +38,7 @@ export const validateConnection = async (config: ConnectionConfig) => {
             headers['Authorization'] = `Bearer ${parsed.auth}`;
           }
           parsed.auth = null;
-          validation.url = format(parsed);
+          requestUrl = format(parsed);
         } else {
           logger.warn({ validation }, 'No auth validation.');
         }
@@ -45,7 +47,7 @@ export const validateConnection = async (config: ConnectionConfig) => {
     }
     const request: PostFilterPreparedRequest = {
       method: method,
-      url: validation.url,
+      url: requestUrl,
       headers: headers,
     };
     if (validation.body) {

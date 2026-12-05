@@ -1,30 +1,47 @@
-import { readFileSync, writeFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { makeRequestToDownstream } from '../../http/request';
 import { ClientOpts } from '../../common/types/options';
 import { isJson } from '../../common/utils/json';
 import { BrokerConnectionApiResponse } from '../types/api';
 import { capitalizeKeys } from '../utils/configurations';
 import version from '../../common/utils/version';
-import { getAuthConfig } from '../auth/oauth';
+import { getAccessToken, invalidateToken } from '../auth/oauth';
+import { log as logger } from '../../../logs/logger';
 import { PostFilterPreparedRequest } from '../../../broker-workload/prepareRequest';
 
 export const retrieveConnectionsForDeployment = async (
   clientOpts: ClientOpts,
   universalFilePath: string,
 ) => {
+  if (!existsSync(universalFilePath)) {
+    logger.warn(
+      { universalFilePath },
+      'config.universal.json missing during sync; skipping',
+    );
+    return;
+  }
   const deploymentId = clientOpts.config.deploymentId;
   const apiVersion = clientOpts.config.apiVersion;
   const request: PostFilterPreparedRequest = {
     url: `${clientOpts.config.API_BASE_URL}/hidden/brokers/deployments/${deploymentId}/connections?version=${apiVersion}`,
     headers: {
       'Content-Type': 'application/vnd.api+json',
-      Authorization: `${getAuthConfig().accessToken?.authHeader}`,
+      Authorization: await getAccessToken(),
       'x-broker-client-id': `${clientOpts.config.brokerClientId}`,
       'x-broker-client-version': `${version}`,
     },
     method: 'GET',
   };
-  const connectionsResponse = await makeRequestToDownstream(request);
+  let connectionsResponse = await makeRequestToDownstream(request);
+  if (connectionsResponse.statusCode === 401) {
+    logger.warn(
+      {},
+      'Remote config retrieval returned 401; invalidating cached token and retrying once.',
+    );
+    invalidateToken();
+    request.headers['Authorization'] = await getAccessToken();
+    connectionsResponse = await makeRequestToDownstream(request);
+  }
   if (connectionsResponse.statusCode != 200) {
     if (connectionsResponse.statusCode == 404) {
       throw new Error(

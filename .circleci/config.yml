@@ -2,11 +2,12 @@ version: 2.1
 
 orbs:
   prodsec: snyk/prodsec-orb@1
+  publish: snyk/publish@1
   slack: circleci/slack@4.12.5
 
 defaults: &defaults
   docker:
-    - image: cimg/node:20.14
+    - image: cimg/node:24.15
   working_directory: ~/broker
 filter-tags-only: &filter-tags-only
   filters:
@@ -54,14 +55,14 @@ commands:
     parameters:
       cycle:
         type: string
-        default: "20"
+        default: "24"
     steps:
       - run:
           name: Get latest Node.js <<parameters.cycle>> version
           command: |
-            echo "Getting latest Node.js <<parameters.cycle>> version..."
-            NODE_LATEST_VERSION=$(curl --silent https://endoflife.date/api/nodejs.json | jq -r '.[] | select (.cycle == "<<parameters.cycle>>")' | jq -r .latest)
-            echo $NODE_LATEST_VERSION
+            set -euo pipefail
+            NODE_LATEST_VERSION=$(curl -fsS https://endoflife.date/api/nodejs.json | jq -er '.[] | select(.cycle == "<<parameters.cycle>>") | .latest')
+            printf '%s\n' 24.22.1 "$NODE_LATEST_VERSION" | sort -V -C
             echo "export NODE_LATEST_VERSION=$NODE_LATEST_VERSION" >> "$BASH_ENV"
   install-cosign:
     parameters:
@@ -83,7 +84,13 @@ commands:
       additional_arguments:
         type: string
         default: ""
+      archive_name:
+        type: string
+        default: ""
       dockerfile:
+        type: string
+        default: ""
+      gar_alias_archive_name:
         type: string
         default: ""
       project_name:
@@ -102,16 +109,40 @@ commands:
       - run:
           name: Archive Docker image
           command: |
+            ARCHIVE_NAME="<<parameters.archive_name>>"
+            [[ -z "$ARCHIVE_NAME" ]] && ARCHIVE_NAME=<<parameters.project_name>>
             mkdir -p /tmp/workspace/images
             docker save <<parameters.project_name>>:$CIRCLE_WORKFLOW_ID \
-              | gzip > "/tmp/workspace/images/<<parameters.project_name>>:$CIRCLE_WORKFLOW_ID.tar.gz"
+              | gzip > "/tmp/workspace/images/$ARCHIVE_NAME:$CIRCLE_WORKFLOW_ID.tar.gz"
+            <<#parameters.gar_alias_archive_name>>
+            docker tag <<parameters.project_name>>:$CIRCLE_WORKFLOW_ID broker:$CIRCLE_WORKFLOW_ID
+            docker save broker:$CIRCLE_WORKFLOW_ID \
+              | gzip > "/tmp/workspace/images/<<parameters.gar_alias_archive_name>>:$CIRCLE_WORKFLOW_ID.tar.gz"
+            <</parameters.gar_alias_archive_name>>
       - persist_to_workspace:
           root: /tmp/workspace
           paths:
             - images
+  stage-docker-image-for-gar:
+    description: "Stage an archived broker alias for the GAR publish job"
+    parameters:
+      archive_name:
+        type: string
+    steps:
+      - attach_workspace:
+          at: /tmp/source-workspace
+      - run:
+          name: Stage broker image alias
+          command: |
+            mkdir -p /tmp/gar-workspace/images
+            cp "/tmp/source-workspace/images/<<parameters.archive_name>>:$CIRCLE_WORKFLOW_ID.tar.gz" \
+              "/tmp/gar-workspace/images/broker:$CIRCLE_WORKFLOW_ID.tar.gz"
   load-docker-image:
     description: "Load a saved Docker image"
     parameters:
+      archive_name:
+        type: string
+        default: ""
       project_name:
         type: string
         default: "broker"
@@ -121,7 +152,9 @@ commands:
       - run:
           name: Load archived Docker image
           command: |
-            docker load < "/tmp/workspace/images/<<parameters.project_name>>:$CIRCLE_WORKFLOW_ID.tar.gz"
+            ARCHIVE_NAME="<<parameters.archive_name>>"
+            [[ -z "$ARCHIVE_NAME" ]] && ARCHIVE_NAME=<<parameters.project_name>>
+            docker load < "/tmp/workspace/images/$ARCHIVE_NAME:$CIRCLE_WORKFLOW_ID.tar.gz"
   load-slack-templates:
     steps:
       - run:
@@ -247,7 +280,7 @@ jobs:
       - prodsec/security_scans:
           mode: auto
           open-source-additional-arguments: --exclude=test
-          release-branch: master
+          release-branch: main
   build-and-save-docker-image:
     <<: *defaults
     environment:
@@ -257,11 +290,17 @@ jobs:
       additional_arguments:
         type: string
         default: ""
-      dockerfile:
-        type: string
-      nodejs_cycle:
+      archive_name:
         type: string
         default: ""
+      dockerfile:
+        type: string
+      gar_alias_archive_name:
+        type: string
+        default: ""
+      nodejs_cycle:
+        type: string
+        default: "24"
       project_name:
         type: string
         default: "broker"
@@ -274,7 +313,9 @@ jobs:
           cycle: <<parameters.nodejs_cycle>>
       - build-and-save-docker-image:
           additional_arguments: <<parameters.additional_arguments>> --build-arg BROKER_VERSION=$BROKER_VERSION --build-arg NODE_VERSION=$NODE_LATEST_VERSION
+          archive_name: <<parameters.archive_name>>
           dockerfile: <<parameters.dockerfile>>
+          gar_alias_archive_name: <<parameters.gar_alias_archive_name>>
           project_name: <<parameters.project_name>>
   build-and-save-docker-ubi-image:
     <<: *defaults
@@ -295,7 +336,8 @@ jobs:
       - setup_remote_docker:
           docker_layer_caching: false
       - get-and-set-tagged-broker-version
-      - get-latest-nodejs-version
+      - get-latest-nodejs-version:
+          cycle: "24"
       - build-and-save-docker-image:
           additional_arguments: <<parameters.additional_arguments>> --build-arg BROKER_VERSION=$BROKER_VERSION --build-arg NODE_VERSION=$NODE_LATEST_VERSION
           dockerfile: <<parameters.dockerfile>>
@@ -303,6 +345,9 @@ jobs:
   scan-docker-image:
     <<: *defaults
     parameters:
+      archive_name:
+        type: string
+        default: ""
       mode:
         type: string
       dockerfile:
@@ -317,6 +362,7 @@ jobs:
       - setup_remote_docker:
           docker_layer_caching: false
       - load-docker-image:
+          archive_name: <<parameters.archive_name>>
           project_name: <<parameters.project_name>>
       - prodsec/container_scan:
           mode: <<parameters.mode>>
@@ -326,6 +372,9 @@ jobs:
   tag-and-push-docker-image:
     <<: *defaults
     parameters:
+      archive_name:
+        type: string
+        default: ""
       image_name:
         type: string
       image_tag:
@@ -339,6 +388,7 @@ jobs:
           docker_layer_caching: true
       - dockerhub-login
       - load-docker-image:
+          archive_name: <<parameters.archive_name>>
           project_name: <<parameters.project_name>>
       - install-cosign
       - tag-and-push-docker-image:
@@ -395,8 +445,9 @@ jobs:
           at: ~/broker
       - run:
           name: Release to GitHub
+          no_output_timeout: 20m
           command: |
-            npm install --save-exact --save-dev semantic-release@22.0.12 @semantic-release/exec@6.0.3 pkg@5.8.1
+            npm install --save-exact --save-dev semantic-release@25.0.3 @semantic-release/exec@7.1.0
             npx semantic-release
 
 workflows:
@@ -406,8 +457,9 @@ workflows:
           name: Scan repository for secrets
           context:
             - snyk-bot-slack
+            - prodsec-orb-runtime
           channel: hybrid-cicd-alerts
-          trusted-branch: master
+          trusted-branch: main
 
       - install-npm-packages:
           name: Install NPM packages
@@ -433,7 +485,8 @@ workflows:
           name: Snyk Security Scans
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Install NPM packages
 
@@ -442,7 +495,7 @@ workflows:
           requires:
             - Install NPM packages
           dockerfile: dockerfiles/base/Dockerfile
-          nodejs_cycle: "20"
+          nodejs_cycle: "24"
           project_name: broker
 
       - scan-docker-image:
@@ -450,6 +503,7 @@ workflows:
           context:
             - snyk-bot-slack
             - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Build base image (Ubuntu)
           mode: "gate"
@@ -469,6 +523,7 @@ workflows:
           context:
             - snyk-bot-slack
             - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Build base image (RHEL)
           mode: "gate"
@@ -479,9 +534,9 @@ workflows:
       - release:
           name: Release to GitHub and NPM
           context:
-            - nodejs-lib-release
+            - github-release
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Snyk Security Scans
             - Scan base image (Ubuntu)
@@ -492,7 +547,7 @@ workflows:
           filters:
             branches:
               only:
-                - master
+                - main
 
   Release Docker UBI images:
     jobs:
@@ -500,8 +555,9 @@ workflows:
           name: Scan repository for secrets
           context:
             - snyk-bot-slack
+            - prodsec-orb-runtime
           channel: hybrid-cicd-alerts
-          trusted-branch: master
+          trusted-branch: main
           <<: *filter-tags-only
 
       - approve-ubi-images-pushing:
@@ -514,7 +570,7 @@ workflows:
           name: Build base UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan repository for secrets
             - Release all UBI docker images
@@ -528,6 +584,7 @@ workflows:
           context:
             - snyk-bot-slack
             - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Build base UBI image
           mode: "upload"
@@ -544,7 +601,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan base UBI image
           image_name: snyk/broker
@@ -558,7 +615,7 @@ workflows:
           name: Build apprisk UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=apprisk"
@@ -571,7 +628,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build apprisk UBI image
           image_name: snyk/broker
@@ -585,7 +642,7 @@ workflows:
           name: Build artifactory UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=artifactory"
@@ -598,7 +655,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build artifactory UBI image
           image_name: snyk/broker
@@ -612,7 +669,7 @@ workflows:
           name: Build azure-repos UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=azure-repos"
@@ -627,7 +684,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build azure-repos UBI image
           image_name: snyk/broker
@@ -641,7 +698,7 @@ workflows:
           name: Build bitbucket-server UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=bitbucket-server"
@@ -656,7 +713,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server UBI image
           image_name: snyk/broker
@@ -669,7 +726,7 @@ workflows:
           name: Build bitbucket-server-bearer-auth UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=bitbucket-server-bearer-auth"
@@ -684,7 +741,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server-bearer-auth UBI image
           image_name: snyk/broker
@@ -698,7 +755,7 @@ workflows:
           name: Build container-registry-agent UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=container-registry-agent"
@@ -713,7 +770,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build container-registry-agent UBI image
           image_name: snyk/broker
@@ -727,7 +784,7 @@ workflows:
           name: Build github-com UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=github-com"
@@ -742,7 +799,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-com UBI image
           image_name: snyk/broker
@@ -756,7 +813,7 @@ workflows:
           name: Build github-enterprise UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=github-enterprise"
@@ -771,7 +828,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-enterprise UBI image
           image_name: snyk/broker
@@ -785,7 +842,7 @@ workflows:
           name: Build github-server-app UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=github-server-app"
@@ -800,7 +857,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-server-app UBI image
           image_name: snyk/broker
@@ -814,7 +871,7 @@ workflows:
           name: Build gitlab UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=gitlab"
@@ -829,7 +886,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build gitlab UBI image
           image_name: snyk/broker
@@ -843,7 +900,7 @@ workflows:
           name: Build jira UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=jira"
@@ -858,7 +915,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build jira UBI image
           image_name: snyk/broker
@@ -872,7 +929,7 @@ workflows:
           name: Build jira bearer auth UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=jira-bearer-auth"
@@ -887,7 +944,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build jira bearer auth UBI image
           image_name: snyk/broker
@@ -901,7 +958,7 @@ workflows:
           name: Build nexus UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=nexus"
@@ -916,7 +973,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build nexus UBI image
           image_name: snyk/broker
@@ -930,7 +987,7 @@ workflows:
           name: Build nexus2 UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi --build-arg BROKER_TYPE=nexus2"
@@ -945,7 +1002,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build nexus2 UBI image
           image_name: snyk/broker
@@ -959,7 +1016,7 @@ workflows:
           name: Build universal UBI image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base UBI image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-rhel-ubi"
@@ -974,7 +1031,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build universal UBI image
           image_name: snyk/broker
@@ -990,8 +1047,9 @@ workflows:
           name: Scan repository for secrets
           context:
             - snyk-bot-slack
+            - prodsec-orb-runtime
           channel: hybrid-cicd-alerts
-          trusted-branch: master
+          trusted-branch: main
           filters:
             tags:
               only: /^v.*/
@@ -1009,12 +1067,13 @@ workflows:
           name: Build base image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan repository for secrets
             - Release all docker images
+          archive_name: broker-base
           dockerfile: dockerfiles/base/Dockerfile
-          nodejs_cycle: "20"
+          nodejs_cycle: "24"
           project_name: broker
           post-steps:
             - notify-slack-on-failure
@@ -1024,8 +1083,10 @@ workflows:
           context:
             - snyk-bot-slack
             - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Build base image
+          archive_name: broker-base
           mode: "upload"
           dockerfile: dockerfiles/base/Dockerfile
           project: snyk/broker
@@ -1040,9 +1101,10 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan base image
+          archive_name: broker-base
           image_name: snyk/broker
           image_tag: base
           project_name: broker
@@ -1054,12 +1116,12 @@ workflows:
           name: Build base image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan repository for secrets
-          additional_arguments: "--build-arg BASE_IMAGE=ubuntu:24.04"
+          additional_arguments: "--build-arg BASE_IMAGE=ubuntu:26.04"
           dockerfile: dockerfiles/base/Dockerfile
-          nodejs_cycle: "24"
+          nodejs_cycle: "26"
           project_name: broker-edge
           post-steps:
             - notify-slack-on-failure
@@ -1069,6 +1131,7 @@ workflows:
           context:
             - snyk-bot-slack
             - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - Build base image (edge)
           mode: "upload"
@@ -1085,7 +1148,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Scan base image (edge)
           image_name: snyk/broker
@@ -1099,7 +1162,7 @@ workflows:
           name: Build apprisk image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=apprisk"
@@ -1114,7 +1177,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build apprisk image
           image_name: snyk/broker
@@ -1128,7 +1191,7 @@ workflows:
           name: Build artifactory image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=artifactory"
@@ -1143,7 +1206,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build artifactory image
           image_name: snyk/broker
@@ -1157,7 +1220,7 @@ workflows:
           name: Build azure-repos image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=azure-repos"
@@ -1172,7 +1235,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build azure-repos image
           image_name: snyk/broker
@@ -1186,7 +1249,7 @@ workflows:
           name: Build bitbucket-server image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=bitbucket-server"
@@ -1201,7 +1264,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server image
           image_name: snyk/broker
@@ -1215,7 +1278,7 @@ workflows:
           name: Build bitbucket-server-bearer-auth image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=bitbucket-server-bearer-auth"
@@ -1230,7 +1293,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server-bearer-auth image
           image_name: snyk/broker
@@ -1244,7 +1307,7 @@ workflows:
           name: Build container-registry-agent image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=container-registry-agent"
@@ -1259,7 +1322,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build container-registry-agent image
           image_name: snyk/broker
@@ -1273,7 +1336,7 @@ workflows:
           name: Build github-com image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=github-com"
@@ -1288,7 +1351,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-com image
           image_name: snyk/broker
@@ -1302,7 +1365,7 @@ workflows:
           name: Build github-enterprise image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=github-enterprise"
@@ -1317,7 +1380,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-enterprise image
           image_name: snyk/broker
@@ -1331,7 +1394,7 @@ workflows:
           name: Build github-server-app image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=github-server-app"
@@ -1346,7 +1409,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-server-app image
           image_name: snyk/broker
@@ -1360,7 +1423,7 @@ workflows:
           name: Build gitlab image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=gitlab"
@@ -1375,7 +1438,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build gitlab image
           image_name: snyk/broker
@@ -1389,7 +1452,7 @@ workflows:
           name: Build jira image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=jira"
@@ -1404,7 +1467,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build jira image
           image_name: snyk/broker
@@ -1418,7 +1481,7 @@ workflows:
           name: Build jira bearer auth image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=jira-bearer-auth"
@@ -1433,7 +1496,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build jira bearer auth image
           image_name: snyk/broker
@@ -1447,7 +1510,7 @@ workflows:
           name: Build nexus image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=nexus"
@@ -1462,7 +1525,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build nexus image
           image_name: snyk/broker
@@ -1476,7 +1539,7 @@ workflows:
           name: Build nexus2 image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base --build-arg BROKER_TYPE=nexus2"
@@ -1491,7 +1554,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build nexus2 image
           image_name: snyk/broker
@@ -1505,11 +1568,12 @@ workflows:
           name: Build universal image
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base"
           dockerfile: dockerfiles/Dockerfile-universal
+          gar_alias_archive_name: broker-universal-gar
           project_name: universal
           post-steps:
             - notify-slack-on-failure
@@ -1520,7 +1584,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build universal image
           image_name: snyk/broker
@@ -1529,12 +1593,30 @@ workflows:
           post-steps:
             - notify-slack-on-failure
           <<: *filter-tags-only
+      - publish/publish:
+          name: Publish universal image to GAR
+          context:
+            - snyk-docker-build
+            - infra-publish-orb
+            - platformeng_access
+            - prodsec-orb-runtime
+          requires:
+            - Build universal image
+          image_mount_path: /tmp/gar-workspace
+          image_name: broker
+          image_tags: ${CIRCLE_TAG/v/''}-universal
+          pre-steps:
+            - stage-docker-image-for-gar:
+                archive_name: broker-universal-gar
+          snyk_organization: platformeng_access
+          snyk_target_file: dockerfiles/Dockerfile-universal
+          <<: *filter-tags-only
 
       - build-and-save-docker-image:
           name: Build apprisk image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=apprisk"
@@ -1549,7 +1631,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build apprisk image (edge)
           image_name: snyk/broker
@@ -1563,7 +1645,7 @@ workflows:
           name: Build azure-repos image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=azure-repos"
@@ -1578,7 +1660,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build azure-repos image (edge)
           image_name: snyk/broker
@@ -1592,7 +1674,7 @@ workflows:
           name: Build bitbucket-server image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=bitbucket-server"
@@ -1607,7 +1689,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server image (edge)
           image_name: snyk/broker
@@ -1621,7 +1703,7 @@ workflows:
           name: Build bitbucket-server-bearer-auth image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=bitbucket-server-bearer-auth"
@@ -1636,7 +1718,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build bitbucket-server-bearer-auth image (edge)
           image_name: snyk/broker
@@ -1650,7 +1732,7 @@ workflows:
           name: Build container-registry-agent image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=container-registry-agent"
@@ -1665,7 +1747,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build container-registry-agent image (edge)
           image_name: snyk/broker
@@ -1679,7 +1761,7 @@ workflows:
           name: Build github-com image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=github-com"
@@ -1694,7 +1776,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-com image (edge)
           image_name: snyk/broker
@@ -1708,7 +1790,7 @@ workflows:
           name: Build github-enterprise image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=github-enterprise"
@@ -1723,7 +1805,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-enterprise image (edge)
           image_name: snyk/broker
@@ -1737,7 +1819,7 @@ workflows:
           name: Build github-server-app image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=github-server-app"
@@ -1752,7 +1834,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build github-server-app image (edge)
           image_name: snyk/broker
@@ -1766,7 +1848,7 @@ workflows:
           name: Build gitlab image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge --build-arg BROKER_TYPE=gitlab"
@@ -1781,7 +1863,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build gitlab image (edge)
           image_name: snyk/broker
@@ -1795,11 +1877,12 @@ workflows:
           name: Build universal image (edge)
           context:
             - snyk-bot-slack
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Push base image (edge)
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:${CIRCLE_TAG/v/''}-base-edge"
           dockerfile: dockerfiles/Dockerfile-universal
+          gar_alias_archive_name: broker-universal-edge-gar
           project_name: universal-edge
           post-steps:
             - notify-slack-on-failure
@@ -1810,7 +1893,7 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
           requires:
             - Build universal image (edge)
           image_name: snyk/broker
@@ -1818,6 +1901,24 @@ workflows:
           project_name: universal-edge
           post-steps:
             - notify-slack-on-failure
+          <<: *filter-tags-only
+      - publish/publish:
+          name: Publish universal image to GAR (edge)
+          context:
+            - snyk-docker-build
+            - infra-publish-orb
+            - platformeng_access
+            - prodsec-orb-runtime
+          requires:
+            - Build universal image (edge)
+          image_mount_path: /tmp/gar-workspace
+          image_name: broker
+          image_tags: ${CIRCLE_TAG/v/''}-universal-edge
+          pre-steps:
+            - stage-docker-image-for-gar:
+                archive_name: broker-universal-edge-gar
+          snyk_organization: platformeng_access
+          snyk_target_file: dockerfiles/Dockerfile-universal
           <<: *filter-tags-only
 
       # dev images for testing (with edge variations)
@@ -1833,7 +1934,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - github-com-dev image
           additional_arguments: "--build-arg BROKER_TYPE=github-com"
@@ -1850,7 +1952,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - github-com-dev image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:base-edge --build-arg BROKER_TYPE=github-com"
@@ -1874,7 +1977,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - gitlab-dev image
           additional_arguments: "--build-arg BROKER_TYPE=gitlab"
@@ -1891,7 +1995,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - gitlab-dev image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:base-edge --build-arg BROKER_TYPE=gitlab"
@@ -1915,7 +2020,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - bitbucket-server-dev image
           additional_arguments: "--build-arg BROKER_TYPE=bitbucket-server"
@@ -1939,7 +2045,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - nexus-dev image
           additional_arguments: "--build-arg BROKER_TYPE=nexus"
@@ -1956,7 +2063,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - nexus-dev image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:base-edge --build-arg BROKER_TYPE=nexus"
@@ -1980,7 +2088,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - universal-dev image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:base"
@@ -1997,7 +2106,8 @@ workflows:
             - snyk-bot-slack
             - team-broker-cosign
             - team-broker-docker-hub
-            - team-hybrid-snyk
+            - platformeng_access
+            - prodsec-orb-runtime
           requires:
             - universal-dev image
           additional_arguments: "--build-arg BASE_IMAGE=snyk/broker:base-edge"

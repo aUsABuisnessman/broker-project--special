@@ -1,5 +1,5 @@
 import { log as logger } from '../../../../logs/logger';
-import { retry } from '../../retry/exponential-backoff';
+import { retry } from '../../../http/exponential-backoff';
 import type { CheckId, CheckResult, CheckStatus } from '../types';
 import {
   HttpResponse,
@@ -51,9 +51,14 @@ export async function executeHttpRequest(
     );
     return Promise.resolve(checkResult);
   } catch (error) {
-    const errorMessage = `Error executing check with checkId ${checkOptions.id}`;
-    logger.debug({ error }, errorMessage);
-    throw new Error(errorMessage);
+    if (error instanceof Error) {
+      error.message = `Error executing check with checkId ${checkOptions.id}: ${error.message}`;
+      throw error;
+    }
+    throw new Error(
+      `Error executing check with checkId ${checkOptions.id}: ${String(error)}`,
+      { cause: error },
+    );
   }
 }
 

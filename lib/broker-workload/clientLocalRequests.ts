@@ -4,14 +4,19 @@ import { HybridClientRequestHandler } from '../hybrid-sdk/clientRequestHelpers';
 import { filterClientRequest } from './requestFiltering';
 import { log as logger } from '../logs/logger';
 import { getInterpolatedRequest } from '../hybrid-sdk/interpolateRequestWithConfigData';
-import { randomUUID } from 'node:crypto';
 import {
   LocalClientWorkloadRuntimeParams,
   Workload,
   WorkloadType,
 } from '../hybrid-sdk/workloadFactory';
 import { ExtendedLogContext } from '../hybrid-sdk/common/types/log';
+import {
+  BROKER_ERROR_CODES,
+  statusForErrorCode,
+} from '../hybrid-sdk/common/types/telemetry';
 import { incrementHttpRequestsTotal } from '../hybrid-sdk/common/utils/metrics';
+import type { Client as MetricsClient } from '../hybrid-sdk/client/metrics/client';
+import { NoopClient } from '../hybrid-sdk/client/metrics/noopClient';
 import { maskToken, hashToken } from '../hybrid-sdk/common/utils/token';
 
 /**
@@ -23,11 +28,13 @@ export class BrokerClientRequestWorkload extends Workload<WorkloadType.localClie
   req: Request;
   res: Response;
   options;
+  private metricsClient: MetricsClient;
   constructor(req, res, options) {
     super('broker', WorkloadType['local-client']);
     this.req = req;
     this.res = res;
     this.options = options;
+    this.metricsClient = options.metricsClient ?? new NoopClient();
   }
 
   async handler(data: LocalClientWorkloadRuntimeParams) {
@@ -35,6 +42,7 @@ export class BrokerClientRequestWorkload extends Workload<WorkloadType.localClie
       this.req,
       this.res,
     );
+
     const matchedFilterRule = filterClientRequest(
       this.req,
       this.options,
@@ -58,19 +66,25 @@ export class BrokerClientRequestWorkload extends Workload<WorkloadType.localClie
       responseMedium: this.req.headers['x-broker-ws-response']
         ? 'websocket'
         : 'http',
-      requestId: `${this.req.headers['snyk-request-id'] ?? randomUUID()}`,
+      requestId: this.req.requestId,
     };
 
     if (!matchedFilterRule) {
       incrementHttpRequestsTotal(true, 'inbound-request');
+      this.metricsClient.recordRequest('local-client', false);
       const reason =
         'Request does not match any accept rule, blocking HTTP request';
       hybridClientRequestHandler.logContext.error = 'blocked';
       logger.warn(hybridClientRequestHandler.logContext, reason);
       // TODO: respect request headers, block according to content-type
       return this.res
-        .status(401)
-        .send({ message: 'blocked', reason, url: this.req.url });
+        .status(statusForErrorCode(BROKER_ERROR_CODES.FILTER_BLOCKED))
+        .send({
+          code: BROKER_ERROR_CODES.FILTER_BLOCKED,
+          message: 'blocked',
+          reason,
+          url: this.req.url,
+        });
     } else {
       hybridClientRequestHandler.makeRequest(
         getInterpolatedRequest(
@@ -84,6 +98,7 @@ export class BrokerClientRequestWorkload extends Workload<WorkloadType.localClie
         data.makeRequestOverHttp,
       );
       incrementHttpRequestsTotal(false, 'inbound-request');
+      this.metricsClient.recordRequest('local-client', true);
     }
   }
 }

@@ -3,11 +3,94 @@ import { log as logger } from '../../../logs/logger';
 import { createWebSocketConnectionPairs } from '../socket';
 import { runStartupPlugins } from '../brokerClientPlugins/pluginManager';
 import { shutDownConnectionPair } from './connectionHelpers';
-import { IdentifyingMetadata, WebSocketConnection } from '../types/client';
-import { addTimerToTerminalHandlers } from '../../common/utils/signals';
+import {
+  ConnectionContext,
+  IdentifyingMetadata,
+  WebSocketConnection,
+} from '../types/client';
+import {
+  addIntervalToTerminalHandlers,
+  clearAndRemoveInterval,
+  isShuttingDown,
+} from '../../common/utils/signals';
 import { isWebsocketConnOpen } from '../utils/socketHelpers';
 
+/** Internal bookkeeping written by the synchronizer to detect config changes
+ *  between sync cycles. Not part of the websocket protocol or identity. */
+interface SyncState {
+  contexts?: Record<string, ConnectionContext>;
+}
+
+/** Synchronizer bookkeeping — tracks the last-seen config per connection
+ *  so we can detect changes (e.g. context updates) between sync cycles. */
+export const syncStateByConnection = new Map<string, SyncState>();
+
+/** Handle of the active polling interval, or null when polling is not running.
+ *  At most one interval exists at a time: registering only when null avoids
+ *  unbounded growth of the signals timer registry, and clearing it when
+ *  polling is no longer required stops the recurring sync cycles. */
+let pollingIntervalId: NodeJS.Timeout | null = null;
+
+/** Re-entrancy guard. Polling, backup-watcher, and RPC-triggered calls can
+ *  race. We coalesce instead of drop: at most one extra cycle is queued, so
+ *  an RPC reload arriving mid-sync still triggers a follow-up pass to pick
+ *  up the latest state. */
+let isSyncing = false;
+let resyncPending = false;
+
+/** Test-only reset. The registration flag is module-level state; tests that
+ *  trigger the polling branch need to clear it between cases. */
+export const __resetSynchronizerStateForTests = () => {
+  if (pollingIntervalId) {
+    clearAndRemoveInterval(pollingIntervalId);
+  }
+  pollingIntervalId = null;
+  isSyncing = false;
+  resyncPending = false;
+};
+
+/**
+ * Keeps WebSocket connections and plugins in sync with configured integrations. For each
+ * connection, detects whether it is new, removed, disabled, or changed (identifier rotation,
+ * context updates) and reacts accordingly: initializing plugins, creating or tearing down
+ * websocket pairs, and re-running plugin startup when contexts change. Optionally loads remote
+ * config once at startup and schedules itself to poll when server notifications are unavailable.
+ * Mutates websocketConnections in place.
+ */
 export const syncClientConfig = async (
+  clientOpts,
+  websocketConnections: WebSocketConnection[],
+  globalIdentifyingMetadata: IdentifyingMetadata,
+): Promise<void> => {
+  if (isShuttingDown()) {
+    return;
+  }
+  if (isSyncing) {
+    // Coalesce: queue exactly one follow-up cycle so the latest state is
+    // observed without stacking concurrent syncs.
+    resyncPending = true;
+    logger.debug(
+      {},
+      'syncClientConfig already in progress, queuing follow-up cycle.',
+    );
+    return;
+  }
+  isSyncing = true;
+  try {
+    do {
+      resyncPending = false;
+      await runSyncCycle(
+        clientOpts,
+        websocketConnections,
+        globalIdentifyingMetadata,
+      );
+    } while (resyncPending && !isShuttingDown());
+  } finally {
+    isSyncing = false;
+  }
+};
+
+const runSyncCycle = async (
   clientOpts,
   websocketConnections: WebSocketConnection[],
   globalIdentifyingMetadata: IdentifyingMetadata,
@@ -30,9 +113,9 @@ export const syncClientConfig = async (
     websocketConnections.length === 0;
 
   if (isPollingRequired) {
-    logger.info({}, `Waiting for connections (polling).`);
-    if (process.env.NODE_ENV != 'test') {
-      setTimeout(
+    logger.debug({}, `Waiting for connections (polling).`);
+    if (process.env.NODE_ENV != 'test' && !pollingIntervalId) {
+      pollingIntervalId = setInterval(
         () =>
           syncClientConfig(
             clientOpts,
@@ -41,9 +124,14 @@ export const syncClientConfig = async (
           ),
         clientOpts.config.connectionsManager.watcher.interval,
       );
+      addIntervalToTerminalHandlers(pollingIntervalId);
     }
   } else {
     logger.debug({}, 'Disabling polling in favor of server notification.');
+    if (pollingIntervalId) {
+      clearAndRemoveInterval(pollingIntervalId);
+      pollingIntervalId = null;
+    }
   }
 
   for (const key of integrationsKeys) {
@@ -76,7 +164,7 @@ export const syncClientConfig = async (
           integrationsKeys.indexOf(key),
         );
       } else {
-        logger.info(
+        logger.debug(
           {
             id: connectionConfig.id,
             name: connectionConfig.friendlyName,
@@ -87,16 +175,18 @@ export const syncClientConfig = async (
       continue;
     }
 
+    // If connection doesn't exist, create it
     if (currentWebsocketConnectionIndex < 0) {
       logger.info({ connectionName: key }, 'Creating configured connection.');
       await runStartupPlugins(clientOpts, key);
 
-      await createWebSocketConnectionPairs(
-        websocketConnections,
+      const [primary, secondary] = await createWebSocketConnectionPairs(
         clientOpts,
         globalIdentifyingMetadata,
         key,
+        clientOpts.metricsClient,
       );
+      websocketConnections.push(primary, secondary);
     } else if (
       // Token rotation for the connection at hand
       connectionConfig.identifier !=
@@ -113,19 +203,35 @@ export const syncClientConfig = async (
       );
 
       // setup new tunnels
-
       await runStartupPlugins(clientOpts, key);
 
-      await createWebSocketConnectionPairs(
-        websocketConnections,
+      const [primary, secondary] = await createWebSocketConnectionPairs(
         clientOpts,
         globalIdentifyingMetadata,
         key,
+        clientOpts.metricsClient,
       );
+      websocketConnections.push(primary, secondary);
     } else {
-      logger.debug({ connectionName: key }, 'Connection already configured.');
+      // If contexts have changed, re-run plugins for the connection
+      const contextsChanged =
+        JSON.stringify(connectionConfig.contexts ?? {}) !==
+        JSON.stringify(syncStateByConnection.get(key)?.contexts ?? {});
+      if (contextsChanged) {
+        logger.info(
+          { connectionName: key },
+          'Contexts changed, re-running plugins.',
+        );
+        await runStartupPlugins(clientOpts, key);
+      } else {
+        logger.debug({ connectionName: key }, 'Connection already configured.');
+      }
     }
+
+    syncStateByConnection.set(key, { contexts: connectionConfig.contexts });
   }
+
+  // Shut down connections that are no longer configured
   if (integrationsKeys.length != websocketConnections.length) {
     const alreadyShutDownConnectionNames: string[] = [];
     for (let i = 0; i < websocketConnections.length; i++) {
@@ -135,9 +241,10 @@ export const syncClientConfig = async (
         !integrationsKeys.includes(friendlyName) &&
         !alreadyShutDownConnectionNames.includes(friendlyName)
       ) {
-        logger.debug({ friendlyName }, 'Shutting down connection');
+        logger.info({ friendlyName }, 'Shutting down connection');
         try {
           alreadyShutDownConnectionNames.push(friendlyName);
+          syncStateByConnection.delete(friendlyName);
           shutDownConnectionPair(websocketConnections, i);
         } catch (err) {
           logger.error(
@@ -156,7 +263,7 @@ export const setBackupWatcher = async (
   globalIdentifyingMetadata: IdentifyingMetadata,
 ) => {
   if (process.env.NODE_ENV != 'test') {
-    addTimerToTerminalHandlers(
+    addIntervalToTerminalHandlers(
       setInterval(async () => {
         for (let i = 0; i < websocketConnections.length; i++) {
           if (isWebsocketConnOpen(websocketConnections[i])) {

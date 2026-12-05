@@ -15,7 +15,7 @@ export const validateWorkloadConfig = (
       id: checkOptions.id,
       name: checkOptions.name,
       status: 'error',
-      output: `Workload configuration missing. Please use or update config from https://github.com/snyk/broker/blob/master/config.default.json.`,
+      output: `Workload configuration missing. Please use or update config from https://github.com/snyk/broker/blob/main/config.default.json.`,
     } satisfies CheckResult;
   }
 
@@ -68,7 +68,13 @@ function verifyClassAndHandler(className, filePath) {
 
     return handlerRegex.test(fileContent);
   } catch (error) {
-    const errorMessage = `Error validating Workload configuration. ${error}`;
-    throw new Error(errorMessage);
+    if (error instanceof Error) {
+      error.message = `Error validating Workload configuration. ${error.message}`;
+      throw error;
+    }
+    throw new Error(
+      `Error validating Workload configuration. ${String(error)}`,
+      { cause: error },
+    );
   }
 }

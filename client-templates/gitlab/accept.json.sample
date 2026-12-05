@@ -1578,7 +1578,7 @@
     },
     {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
       "origin": "https://${GITLAB}"
     },
@@ -1603,6 +1603,12 @@
     {
         "//": "get single pull request info",
         "method": "GET",
+        "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+        "origin": "https://${GITLAB}"
+    },
+    {
+        "//": "update an existing merge request",
+        "method": "PUT",
         "path": "/api/v4/projects/:project/merge_requests/:pullRef",
         "origin": "https://${GITLAB}"
     },
@@ -1658,6 +1664,18 @@
       "//": "create commit to apply a fix",
       "method": "POST",
       "path": "/api/v4/projects/:project/repository/commits",
+      "origin": "https://${GITLAB}"
+    },
+    {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "path": "/api/v4/projects/:project/repository/compare",
+      "origin": "https://${GITLAB}"
+    },
+    {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "path": "/api/graphql",
       "origin": "https://${GITLAB}"
     }
   ]

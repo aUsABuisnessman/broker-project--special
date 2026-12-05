@@ -6,19 +6,38 @@ import {
   getPluginsConfig,
   getPluginConfigByConnectionKey,
 } from '../hybrid-sdk/common/config/pluginsConfig';
+import {
+  COMMON_CREDENTIAL_ENV_VARS,
+  PER_CONNECTION_CREDENTIAL_ENV_VARS,
+  PER_PLUGIN_CREDENTIAL_ENV_VARS,
+} from './redact';
+
+// Pre-compute the per-connection list once at module load, not per sanitise()
+// call. Universal-broker connections inherit the top-level credential names
+// plus a few connection-only ones.
+const universalBrokerConnectionsVariables: readonly string[] = [
+  ...COMMON_CREDENTIAL_ENV_VARS,
+  ...PER_CONNECTION_CREDENTIAL_ENV_VARS,
+];
+
+// Global regexes are safe to reuse: replace() resets lastIndex to 0 each call.
+const compiledRedactionRegexes = new Map<string, RegExp>();
+
+const getRedactionRegex = (value: string): RegExp => {
+  let regex = compiledRedactionRegexes.get(value);
+  if (!regex) {
+    regex = new RegExp(escapeRegExp(value), 'igm');
+    compiledRedactionRegexes.set(value, regex);
+  }
+  return regex;
+};
 
 const sanitiseConfigVariable = (raw: string, variable: string) =>
-  raw.replace(
-    new RegExp(escapeRegExp(getConfig()[variable]), 'igm'),
-    '${' + variable + '}',
-  );
+  raw.replace(getRedactionRegex(getConfig()[variable]), '${' + variable + '}');
 
 const sanitiseConfigVariables = (raw: string, variable: string) => {
   for (const pool of getConfig()[variable]) {
-    raw = raw.replace(
-      new RegExp(escapeRegExp(pool), 'igm'),
-      '${' + variable + '}',
-    );
+    raw = raw.replace(getRedactionRegex(pool), '${' + variable + '}');
   }
 
   return raw;
@@ -33,7 +52,7 @@ const sanitiseConnectionConfigVariables = (
   for (const cfgVar of Object.keys(connections[connectionKey])) {
     if (cfgVar == variable) {
       raw = raw.replace(
-        new RegExp(escapeRegExp(connections[connectionKey][cfgVar]), 'igm'),
+        getRedactionRegex(connections[connectionKey][cfgVar]),
         '${' + variable + '}',
       );
     }
@@ -55,11 +74,8 @@ const sanitiseConnectionContextConfigVariables = (
       )) {
         if (cfgVar == variable) {
           raw = raw.replace(
-            new RegExp(
-              escapeRegExp(
-                connections[connectionKey].contexts[contextKey][cfgVar],
-              ),
-              'igm',
+            getRedactionRegex(
+              connections[connectionKey].contexts[contextKey][cfgVar],
             ),
             '${' + variable + '}',
           );
@@ -79,7 +95,7 @@ const sanitisePluginsConfigVariables = (
   for (const cfgVar of Object.keys(pluginConfig)) {
     if (cfgVar == variable) {
       raw = raw.replace(
-        new RegExp(escapeRegExp(pluginConfig[cfgVar]), 'igm'),
+        getRedactionRegex(pluginConfig[cfgVar]),
         '${' + variable + '}',
       );
     }
@@ -107,42 +123,14 @@ export const sanitise = (raw) => {
     }
   }
 
-  const variables = [
-    'BROKER_TOKEN',
-    'GITHUB_TOKEN',
-    'GITHUB_TOKEN_POOL',
-    'BITBUCKET_USERNAME',
-    'BITBUCKET_PASSWORD',
-    'BITBUCKET_PAT',
-    'GITLAB_TOKEN',
-    'JIRA_USERNAME',
-    'JIRA_PASSWORD',
-    'JIRA_PAT',
-    'AZURE_REPOS_TOKEN',
-    'ARTIFACTORY_URL',
-    'CR_CREDENTIALS',
-    'CR_AGENT_URL',
-    'CR_BASE',
-    'CR_USERNAME',
-    'CR_PASSWORD',
-    'CR_TOKEN',
-    'CR_ROLE_ARN',
-    'CR_EXTERNAL_ID',
-    'CR_REGION',
-    'GIT_USERNAME',
-    'GIT_PASSWORD',
-    'GIT_CLIENT_URL',
-    'NEXUS_URL',
-    'BASE_NEXUS_URL',
-    'BASE_NEXUS2_URL',
-    'CHECKMARX_PASSWORD',
-    'SONARQUBE_API_TOKEN',
-  ];
-  const universalBrokerConnectionsVariables = [
-    ...variables,
-    'GITHUB_APP_CLIENT_ID',
-  ];
-  const universalBrokerPluginsVariables = ['GHA_ACCESS_TOKEN', 'JWT_TOKEN'];
+  // String-based allowlist: when `config[var]` is set, this sanitiser replaces
+  // every occurrence of its *value* in the serialised log string with
+  // `${VAR_NAME}`. It does NOT walk arbitrary nested objects — call sites
+  // that log credential-bearing objects must wrap them with `redactConfig`
+  // from ./redact.ts first. Names live in ./redact.ts so both layers share
+  // one source of truth; the groupings keep per-record work bounded.
+  const variables = COMMON_CREDENTIAL_ENV_VARS;
+  const universalBrokerPluginsVariables = PER_PLUGIN_CREDENTIAL_ENV_VARS;
 
   for (const variable of variables) {
     // Copies original `raw`, doesn't mutate it.
@@ -217,20 +205,38 @@ function sanitiseHeaders(headers) {
   return sanitiseObject(hdrs);
 }
 
-function serialiseError(error) {
+// Exported for unit testing. The bunyan serializers below pass this by
+// reference, so changing the export shape is observable in log output.
+//
+// Circular references in `cause` or any custom property copied below are
+// safe at the log-emission boundary: bunyan stringifies records via
+// `safe-json-stringify` (with a `safeCycles` fallback), which converts
+// any cycle to a "[Circular]" marker rather than throwing. So we copy
+// values by reference here without defensive cloning.
+export function serialiseError(
+  error: unknown,
+): Record<string, unknown> | undefined {
   if (!(error instanceof Error)) {
     return;
   }
 
   // part of Error.prototype
-  const result = {
+  const result: Record<string, unknown> = {
     name: error.name,
     message: error.message,
     stack: error.stack,
   };
 
   // collect any other fields that may have been added to the error
-  Object.keys(error).forEach((key) => (result[key] = error[key]));
+  Object.keys(error).forEach((key) => (result[key] = (error as any)[key]));
+
+  // Node sets the ES2022 `cause` property as non-enumerable, so the
+  // Object.keys() pass above doesn't catch it. Copy it explicitly so
+  // catches that wrap a non-Error throwable via `new Error(msg, { cause })`
+  // still surface the original value in the log record.
+  if ('cause' in error) {
+    result.cause = (error as { cause?: unknown }).cause;
+  }
 
   return result;
 }
@@ -250,6 +256,7 @@ export const log = bunyan.createLogger({
     connection: sanitiseConnection,
     err: serialiseError,
     error: serialiseError,
+    errDetails: serialiseError,
     accessToken: sanitisePlugins,
   },
 });

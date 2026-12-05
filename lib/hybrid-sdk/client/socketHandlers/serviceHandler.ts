@@ -10,6 +10,8 @@ export const serviceHandler = async (msg, cb) => {
   const clientOptions = getClientOpts();
   // strip off any query strings
   const command = msg.url.indexOf('?') < 0 ? msg.url : msg.url.split('?')[0];
+  // msg is a raw WebSocket payload, not an Express Request — there is no typed
+  // requestId accessor available here.
   const requestId = msg.headers['snyk-request-id'];
   logger.debug({ command, requestId }, 'Service message received.');
   if (!clientOptions) {
@@ -23,7 +25,7 @@ export const serviceHandler = async (msg, cb) => {
   } else {
     switch (command) {
       case '/filters/reload':
-        logger.debug({}, 'Reloading filters.');
+        logger.info({}, 'Reloading filters.');
         cb({
           status: 200,
           headers: { requestId },
@@ -31,7 +33,7 @@ export const serviceHandler = async (msg, cb) => {
         });
         break;
       case '/config/reload':
-        logger.debug({}, 'Reloading config.');
+        logger.info({}, 'Reloading config.');
         if (clientOptions.config?.universalBrokerEnabled) {
           cb({
             status: 200,
@@ -56,7 +58,7 @@ export const serviceHandler = async (msg, cb) => {
         }
         break;
       default:
-        logger.error(
+        logger.warn(
           { command, requestId },
           'Unknown service message received.',
         );

@@ -3,18 +3,25 @@ import { legacyStreaming } from './requestsHelper';
 import { log as logger } from '../logs/logger';
 import { IncomingMessage } from 'node:http';
 import { logError, logResponse } from '../logs/log';
-import { isJson } from './common/utils/json';
 import { replaceUrlPartialChunk } from './common/utils/replace-vars';
+import { getResponseBodyUrlSubstitutionPolicy } from './common/utils/response-body-url-substitution';
 import { RequestMetadata } from './types';
 import { WebSocketConnection } from './client/types/client';
 import { WebSocketServer } from './server/types/socket';
 import { ExtendedLogContext } from './common/types/log';
+import { emitError } from './client/events';
+import {
+  BrokerErrorCode,
+  BROKER_ERROR_CODES,
+  classifyDownstreamStatus,
+  statusForErrorCode,
+} from './common/types/telemetry';
 
 export interface HybridResponse {
   status: number;
   body?: any;
   headers?: any;
-  errorType?: any;
+  errorType?: BrokerErrorCode;
   originalBodySize?: any;
 }
 export class HybridResponseHandler {
@@ -77,25 +84,47 @@ export class HybridResponseHandler {
         errorMessage,
       });
       return this.sendResponse({
-        status: 502,
-        errorType: 'BODY_TOO_LARGE',
+        status: statusForErrorCode(BROKER_ERROR_CODES.BODY_TOO_LARGE),
+        errorType: BROKER_ERROR_CODES.BODY_TOO_LARGE,
         originalBodySize: contentLength,
         body: {
+          code: BROKER_ERROR_CODES.BODY_TOO_LARGE,
           message: errorMessage,
         },
       });
     }
 
-    if (this.config.RES_BODY_URL_SUB && isJson(response.headers)) {
-      const replaced = replaceUrlPartialChunk(response.body, null, this.config);
+    const substitutionPolicy = getResponseBodyUrlSubstitutionPolicy(
+      this.config,
+      response.headers,
+    );
+    if (substitutionPolicy.applies) {
+      const hadContentLength = Object.keys(response.headers).some(
+        (name) => name.toLowerCase() === 'content-length',
+      );
+      const replaced = replaceUrlPartialChunk(
+        response.body,
+        null,
+        this.config,
+        this.connectionIdentifier,
+      );
       response.body = replaced.newChunk;
+      response.headers = substitutionPolicy.headers;
+      if (hadContentLength) {
+        response.headers['content-length'] = `${Buffer.byteLength(
+          response.body,
+          'utf8',
+        )}`;
+      }
     }
     const status = (response && response.statusCode) || 500;
     logResponse(logContext, status, response, this.config);
+    const errorType = classifyDownstreamStatus(status);
     this.sendResponse({
       status,
       body: response.body,
       headers: response.headers,
+      ...(errorType && { errorType }),
     });
   };
 
@@ -138,7 +167,17 @@ export class HybridResponseHandler {
         );
       }
     } catch (err) {
-      logger.error({ err }, `Error Posting via Emit callback.`);
+      logger.error(
+        { ...this.logContext, err },
+        `Error Posting via Emit callback.`,
+      );
+      // Silent on the response path: the server's request times out with no
+      // payload. Emit a joinable signal so the timeout has a cause.
+      emitError({
+        errorCode: BROKER_ERROR_CODES.SEND_BACK_FAILED,
+        requestId: this.requestMetadata.requestId,
+        integrationType: this.logContext.connectionName,
+      });
     }
   };
 
@@ -163,6 +202,7 @@ export class HybridResponseHandler {
           this.config,
           this.websocketConnectionHandler,
           this.requestMetadata.payloadStreamingId,
+          this.connectionIdentifier,
         );
       } else {
         this.websocketConnectionHandler?.send(

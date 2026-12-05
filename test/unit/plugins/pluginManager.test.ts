@@ -8,6 +8,7 @@ import {
   findProjectRoot,
   setConfig,
 } from '../../../lib/hybrid-sdk/common/config/config';
+import { log as logger } from '../../../lib/logs/logger';
 import {
   getPluginConfigParamByConnectionKey,
   getPluginConfigParamByConnectionKeyAndContextId,
@@ -207,6 +208,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal = Object.assign({}, requestDetails.body);
       const expectedRequestBody = Object.assign({}, requestDetails.body);
@@ -228,7 +230,7 @@ describe('Plugin Manager', () => {
     ];
   });
 
-  it.skip('should run prerequest plugins with context successfully', async () => {
+  it('should run prerequest plugins with context successfully', async () => {
     const clientOpts = {
       config: {
         universalBrokerEnabled: true,
@@ -277,6 +279,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal = Object.assign({}, requestDetails.body);
       const expectedRequestBody = Object.assign({}, requestDetails.body);
@@ -331,6 +334,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal = Object.assign({}, requestDetails.body);
       const request = await runPreRequestPlugins(
@@ -389,6 +393,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal = Object.assign({}, requestDetails.body);
       const expectedRequestBody = Object.assign({}, requestDetails.body);
@@ -407,6 +412,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal2 = Object.assign(
         {},
@@ -488,6 +494,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal = Object.assign({}, requestDetails.body);
       const expectedRequestBody = Object.assign({}, requestDetails.body);
@@ -506,6 +513,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal2 = Object.assign(
         {},
@@ -524,6 +532,7 @@ describe('Plugin Manager', () => {
         headers: { myHeader: 'my_value' },
         method: 'POST',
         body: { myField: 'my field value' },
+        requestId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
       };
       const requestBodyDetailsOriginal3 = Object.assign(
         {},
@@ -550,6 +559,40 @@ describe('Plugin Manager', () => {
   });
 });
 
+describe('Plugin Manager — log levels', () => {
+  const pluginsFolderPath = `${findProjectRoot(
+    __dirname,
+  )}/test/fixtures/plugins`;
+  let infoSpy: jest.SpyInstance;
+  let debugSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    infoSpy = jest.spyOn(logger, 'info').mockImplementation(() => {});
+    debugSpy = jest.spyOn(logger, 'debug').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('logs "Loading plugin X" at INFO, not DEBUG', async () => {
+    const clientOpts = {
+      config: {
+        universalBrokerEnabled: true,
+        supportedBrokerTypes: ['dummy'],
+        connections: { 'my connection': { type: 'dummy' } },
+      },
+    };
+    await loadPlugins(pluginsFolderPath, clientOpts);
+
+    expect(infoSpy).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringMatching(/^Loading plugin /),
+    );
+    expect(debugSpy).not.toHaveBeenCalledWith(
+      expect.anything(),
+      expect.stringMatching(/^Loading plugin /),
+    );
+  });
+});
+
 describe('Plugin Manager', () => {
   const pluginsFolderPath = `${findProjectRoot(
     __dirname,
@@ -569,5 +612,96 @@ describe('Plugin Manager', () => {
     } catch (err) {
       expect(err).not.toBeNull();
     }
+  });
+});
+
+describe('loadPlugins — rethrow preservation', () => {
+  const pluginsFolderPath = `${findProjectRoot(
+    __dirname,
+  )}/test/fixtures/plugins`;
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fsPromises = require('fs/promises');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('preserves the original Error instance, message, and code on rethrow', async () => {
+    const original = new Error('EACCES /plugins') as Error & {
+      code?: string;
+    };
+    original.code = 'EACCES';
+    jest.spyOn(fsPromises, 'readdir').mockRejectedValue(original);
+
+    const clientOpts = {
+      config: {
+        universalBrokerEnabled: true,
+        supportedBrokerTypes: ['dummy'],
+        connections: { 'my connection': { type: 'dummy' } },
+      },
+    };
+
+    let caught: unknown;
+    try {
+      await loadPlugins(pluginsFolderPath, clientOpts);
+    } catch (e) {
+      caught = e;
+    }
+
+    expect(caught).toBe(original);
+    expect((caught as Error).message).toContain('Error loading plugins from');
+    expect((caught as Error).message).toContain('EACCES /plugins');
+    expect((caught as any).code).toBe('EACCES');
+  });
+
+  it('wraps a non-Error throwable in an Error, preserving the original via cause', async () => {
+    const original = 'not an Error instance';
+    jest.spyOn(fsPromises, 'readdir').mockRejectedValue(original);
+
+    const clientOpts = {
+      config: {
+        universalBrokerEnabled: true,
+        supportedBrokerTypes: ['dummy'],
+        connections: { 'my connection': { type: 'dummy' } },
+      },
+    };
+
+    let caught: unknown;
+    try {
+      await loadPlugins(pluginsFolderPath, clientOpts);
+    } catch (e) {
+      caught = e;
+    }
+
+    expect(caught).toBeInstanceOf(Error);
+    expect((caught as Error).message).toContain('Error loading plugins from');
+    expect((caught as Error).message).toContain('not an Error instance');
+    expect((caught as Error).cause).toBe(original);
+  });
+
+  it('does not log at the local catch site (upstream catch logs structurally)', async () => {
+    const original = new Error('EACCES');
+    jest.spyOn(fsPromises, 'readdir').mockRejectedValue(original);
+    const errorSpy = jest.spyOn(logger, 'error').mockImplementation(() => {});
+
+    const clientOpts = {
+      config: {
+        universalBrokerEnabled: true,
+        supportedBrokerTypes: ['dummy'],
+        connections: { 'my connection': { type: 'dummy' } },
+      },
+    };
+
+    try {
+      await loadPlugins(pluginsFolderPath, clientOpts);
+    } catch {
+      // expected
+    }
+
+    expect(errorSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ err: expect.anything() }),
+      expect.stringContaining('Error loading plugins from'),
+    );
   });
 });

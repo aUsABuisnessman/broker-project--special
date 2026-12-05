@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+// Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`filter Rules Loading Disable Injection of valid CODE GH rules - Testing azure-repos 1`] = `
 Object {
@@ -493,6 +493,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -1779,6 +1789,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -2948,6 +2969,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -4808,6 +4839,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -5698,18 +5735,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -5718,18 +5743,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -5742,18 +5755,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -6130,18 +6131,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -6150,18 +6139,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -6186,18 +6163,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -6298,6 +6263,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -6380,6 +6351,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -8254,7 +8297,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -8279,6 +8322,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -8335,6 +8384,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -8840,6 +8901,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -10126,6 +10197,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -11295,6 +11377,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -13155,6 +13247,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -14045,18 +14143,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -14065,18 +14151,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -14089,18 +14163,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -14477,18 +14539,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -14497,18 +14547,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -14533,18 +14571,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -14645,6 +14671,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -14727,6 +14759,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -16601,7 +16705,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -16626,6 +16730,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -16682,6 +16792,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -17187,6 +17309,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -18473,6 +18605,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -19642,6 +19785,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -21502,6 +21655,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -22392,18 +22551,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -22412,18 +22559,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -22436,18 +22571,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -22824,18 +22947,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -22844,18 +22955,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -22880,18 +22979,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -22992,6 +23079,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -23074,6 +23167,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -24948,7 +25113,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -24973,6 +25138,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -25029,6 +25200,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -25534,6 +25717,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -26820,6 +27013,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -27989,6 +28193,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -29849,6 +30063,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -30739,18 +30959,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -30759,18 +30967,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -30783,18 +30979,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -31171,18 +31355,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -31191,18 +31363,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -31227,18 +31387,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -31339,6 +31487,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -31421,6 +31575,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -33295,7 +33521,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -33320,6 +33546,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -33376,6 +33608,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -33881,6 +34125,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -35167,6 +35421,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -36336,6 +36601,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -38196,6 +38471,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -39086,18 +39367,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -39106,18 +39375,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -39130,18 +39387,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -39518,18 +39763,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -39538,18 +39771,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -39574,18 +39795,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -39686,6 +39895,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -39768,6 +39983,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -41642,7 +41929,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -41667,6 +41954,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -41723,6 +42016,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -42228,6 +42533,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -43536,6 +43851,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -44725,6 +45051,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -46597,6 +46933,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -47499,18 +47841,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -47519,18 +47849,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -47543,18 +47861,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -47931,18 +48237,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -47951,18 +48245,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -47987,18 +48269,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -48099,6 +48369,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -48181,6 +48457,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -50082,7 +50430,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -50107,6 +50455,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -50163,6 +50517,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -51037,6 +51403,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -52477,6 +52853,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -53786,6 +54173,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -55718,6 +56115,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -56668,18 +57071,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -56688,18 +57079,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -56712,18 +57091,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -57100,18 +57467,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -57120,18 +57475,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -57156,18 +57499,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -57268,6 +57599,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -57350,6 +57687,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -59278,7 +59687,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -59303,6 +59712,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -59359,6 +59774,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -59864,6 +60291,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -61150,6 +61587,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -62319,6 +62767,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -64179,6 +64637,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -65075,18 +65539,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -65095,18 +65547,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -65119,18 +65559,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -65507,18 +65935,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -65527,18 +65943,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -65563,18 +65967,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -65675,6 +66067,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -65757,6 +66155,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to get given manifest file",
@@ -67637,7 +68107,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -67662,6 +68132,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -67718,6 +68194,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -68223,6 +68711,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -69540,6 +70038,17 @@ Object {
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
     Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
+    Object {
       "//": "allow info refs (for git clone)",
       "auth": Object {
         "password": "\${BITBUCKET_PASSWORD}",
@@ -70741,6 +71250,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -72631,6 +73150,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -73539,18 +74064,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -73559,18 +74072,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -73583,18 +74084,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -73971,18 +74460,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -73991,18 +74468,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -74027,18 +74492,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -74139,6 +74592,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -74221,6 +74680,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -76113,7 +76644,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -76138,6 +76669,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -76194,6 +76731,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -76721,6 +77270,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -78038,6 +78597,17 @@ Object {
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
     Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
+    Object {
       "//": "used to scan IAC files",
       "auth": Object {
         "password": "\${BITBUCKET_PASSWORD}",
@@ -79261,6 +79831,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "used to scan IAC files",
@@ -81171,6 +81751,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -82091,18 +82677,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -82111,18 +82685,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -82135,18 +82697,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -82523,18 +83073,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -82543,18 +83081,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -82579,18 +83105,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -82691,6 +83205,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -82773,6 +83293,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to scan IAC files",
@@ -84677,7 +85269,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -84702,6 +85294,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -84758,6 +85356,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
     Object {
       "//": "used to scan IAC files",
@@ -85293,6 +85903,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -86610,6 +87230,17 @@ Object {
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
     Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
+    Object {
       "//": "allow info refs (for git clone)",
       "auth": Object {
         "password": "\${BITBUCKET_PASSWORD}",
@@ -87811,6 +88442,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -89701,6 +90342,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -90609,18 +91256,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -90629,18 +91264,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -90653,18 +91276,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -91041,18 +91652,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -91061,18 +91660,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -91097,18 +91684,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -91209,6 +91784,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -91291,6 +91872,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -93183,7 +93836,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -93208,6 +93861,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -93264,6 +93923,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
     Object {
       "//": "allow info refs (for git clone)",
@@ -93824,6 +94495,16 @@ Object {
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
+    },
   ],
   "public": Array [
     Object {
@@ -94336,6 +95017,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -95621,6 +96312,17 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "used to scan IAC files",
@@ -97018,6 +97720,17 @@ Object {
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
     Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
+    Object {
       "//": "used to scan IAC files",
       "auth": Object {
         "password": "\${BITBUCKET_PASSWORD}",
@@ -98230,6 +98943,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "used to scan IAC files",
@@ -99500,6 +100223,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
     Object {
       "//": "used to scan IAC files",
@@ -101398,6 +102131,12 @@ Object {
       "method": "POST",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
+    },
+    Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
     },
     Object {
       "//": "update ref",
@@ -103694,6 +104433,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -104608,18 +105353,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -104628,18 +105361,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -104652,18 +105373,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -105040,18 +105749,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -105060,18 +105757,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -105096,18 +105781,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -105208,6 +105881,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -105290,6 +105969,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to scan IAC files",
@@ -106158,18 +106909,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -106178,18 +106917,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -106202,18 +106929,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -106590,18 +107305,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -106610,18 +107313,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -106646,18 +107337,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -106758,6 +107437,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -106840,6 +107525,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to scan IAC files",
@@ -108738,7 +109495,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -108763,6 +109520,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -108819,6 +109582,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
     Object {
       "//": "used to scan IAC files",
@@ -110461,7 +111236,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -110486,6 +111261,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -110542,6 +111323,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
     Object {
       "//": "used to scan IAC files",
@@ -111071,6 +111864,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -112357,6 +113160,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -113526,6 +114340,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -115386,6 +116210,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -116276,18 +117106,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -116296,18 +117114,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -116320,18 +117126,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -116708,18 +117502,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -116728,18 +117510,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -116764,18 +117534,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -116876,6 +117634,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -116958,6 +117722,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -118832,7 +119668,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -118857,6 +119693,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -118913,6 +119755,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -119418,6 +120272,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -120704,6 +121568,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -121873,6 +122748,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -123733,6 +124618,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -124623,18 +125514,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -124643,18 +125522,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -124667,18 +125534,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -125055,18 +125910,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -125075,18 +125918,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -125111,18 +125942,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -125223,6 +126042,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -125305,6 +126130,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -127179,7 +128076,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -127204,6 +128101,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -127260,6 +128163,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -127773,6 +128688,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -129059,6 +129984,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -130228,6 +131164,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -132088,6 +133034,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -132978,18 +133930,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -132998,18 +133938,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -133022,18 +133950,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -133410,18 +134326,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -133430,18 +134334,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -133466,18 +134358,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -133578,6 +134458,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -133660,6 +134546,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -135576,9 +136534,9 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
-      "path": "/api/v4/projects/:project/branches/:branch",
+      "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
     Object {
       "//": "get merge base of two commits for given project.",
@@ -135601,6 +136559,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -135657,6 +136621,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -136162,6 +137138,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -137448,6 +138434,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -138617,6 +139614,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -140477,6 +141484,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -141367,18 +142380,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -141387,18 +142388,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -141411,18 +142400,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -141799,18 +142776,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -141819,18 +142784,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -141855,18 +142808,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -141967,6 +142908,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -142049,6 +142996,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -143923,7 +144942,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -143948,6 +144967,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -144004,6 +145029,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [
@@ -144509,6 +145546,16 @@ Object {
       "method": "POST",
       "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
       "path": "/:owner/_apis/git/repositories/:repo/pullRequests/:pullRef/threads/:threadId/comments",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "basic",
+        "token": "\${BROKER_CLIENT_VALIDATION_BASIC_AUTH}",
+      },
+      "method": "GET",
+      "origin": "https://\${AZURE_REPOS_HOST}/\${AZURE_REPOS_ORG}",
+      "path": "/:owner/_apis/git/repositories/:repo/diffs/commits",
     },
   ],
   "public": Array [
@@ -145795,6 +146842,17 @@ Object {
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
     },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "password": "\${BITBUCKET_PASSWORD}",
+        "scheme": "basic",
+        "username": "\${BITBUCKET_USERNAME}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
+    },
   ],
   "public": Array [
     Object {
@@ -146964,6 +148022,16 @@ Object {
       "method": "POST",
       "origin": "https://\${BITBUCKET}",
       "path": "/rest/api/1.0/projects/:project/repos/:repo/commits/:commitId/builds",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "auth": Object {
+        "scheme": "bearer",
+        "token": "\${BITBUCKET_PAT}",
+      },
+      "method": "GET",
+      "origin": "https://\${BITBUCKET}",
+      "path": "/rest/api/1.0/projects/:project/repos/:repo/compare/changes",
     },
   ],
   "public": Array [
@@ -148824,6 +149892,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -149714,18 +150788,6 @@ Object {
     Object {
       "//": "used to determine the full dependency tree",
       "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -149734,18 +150796,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to determine the full dependency tree",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to scan Dockerfile",
@@ -149758,18 +150808,6 @@ Object {
       "method": "GET",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to scan Dockerfile",
-      "method": "GET",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to update manifest or lock",
@@ -150146,18 +151184,6 @@ Object {
     Object {
       "//": "used to update manifest or lock",
       "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.mod",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*/go.sum",
     },
@@ -150166,18 +151192,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2Fgo.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/go.sum",
-    },
-    Object {
-      "//": "used to update manifest or lock",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2Fgo.sum",
     },
     Object {
       "//": "used to write or update ignore rules or existing patches",
@@ -150202,18 +151216,6 @@ Object {
       "method": "PUT",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/contents/:path*%2F*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*/*Dockerfile*",
-    },
-    Object {
-      "//": "used to update Dockerfile",
-      "method": "PUT",
-      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
-      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
     Object {
       "//": "used to check if there's any ignore rules or existing patches",
@@ -150314,6 +151316,12 @@ Object {
       "path": "/repos/:name/:repo/issues/:pull_number/assignees",
     },
     Object {
+      "//": "add pull request labels",
+      "method": "POST",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
+      "path": "/repos/:name/:repo/issues/:pull_number/labels",
+    },
+    Object {
       "//": "update ref",
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
@@ -150396,6 +151404,78 @@ Object {
       "method": "PATCH",
       "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_API}",
       "path": "/repos/:name/:repo/hooks/:id",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to determine the full dependency tree",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to scan Dockerfile",
+      "method": "GET",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.mod",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/go.sum",
+    },
+    Object {
+      "//": "used to update manifest or lock",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2Fgo.sum",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*/*Dockerfile*",
+    },
+    Object {
+      "//": "used to update Dockerfile",
+      "method": "PUT",
+      "origin": "https://\${GITHUB_TOKEN}@\${GITHUB_RAW}",
+      "path": "/:name/:repo/:path*%2F*Dockerfile*",
     },
   ],
   "public": Array [
@@ -152270,7 +153350,7 @@ Object {
     },
     Object {
       "//": "used to delete a branch",
-      "method": "POST",
+      "method": "DELETE",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/branches/:branch",
     },
@@ -152295,6 +153375,12 @@ Object {
     Object {
       "//": "get single pull request info",
       "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/merge_requests/:pullRef",
+    },
+    Object {
+      "//": "update an existing merge request",
+      "method": "PUT",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/merge_requests/:pullRef",
     },
@@ -152351,6 +153437,18 @@ Object {
       "method": "POST",
       "origin": "https://\${GITLAB}",
       "path": "/api/v4/projects/:project/repository/commits",
+    },
+    Object {
+      "//": "get the diff of two commits",
+      "method": "GET",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/v4/projects/:project/repository/compare",
+    },
+    Object {
+      "//": "used to proxy GraphQL requests to GitLab",
+      "method": "POST",
+      "origin": "https://\${GITLAB}",
+      "path": "/api/graphql",
     },
   ],
   "public": Array [

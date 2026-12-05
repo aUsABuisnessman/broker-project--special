@@ -6,8 +6,13 @@ import { metadataWithoutFilters } from '../utils/socket';
 import { getDesensitizedToken } from '../utils/token';
 import { getForwardWebSocketRequestHandler } from './initHandlers';
 import semver from 'semver';
-import { legacyStreamResponseHandler } from '../../LegacyStreamResponseHandler';
+import {
+  LegacyStreamResponseHandler,
+  legacyStreamResponseHandler,
+} from '../../LegacyStreamResponseHandler';
 import { ISpark } from 'primus';
+import { CLIENT_EVENT_MESSAGE } from '../../common/types/telemetry';
+import { ClientEventIdentity, handleClientEvent } from './clientEventHandler';
 
 let response;
 const minimalSupportedBrokerVersion =
@@ -56,7 +61,7 @@ export const handleIdentifyOnSocket = (
   clientData,
   socket: ISpark,
   token: string,
-): boolean => {
+): LegacyStreamResponseHandler | undefined => {
   // clientData can be a string token coming from older broker clients,
   // OR an object coming from newer clients in the form of { token, metadata }
   if (typeof clientData === 'object') {
@@ -72,12 +77,23 @@ export const handleIdentifyOnSocket = (
       { token, metadata: metadataWithoutFilters(clientData.metadata) },
       'New client connection identified without a token.',
     );
-    return false;
+    return undefined;
   }
 
   const { maskedToken, hashedToken } = getDesensitizedToken(token);
   const clientId = clientData.metadata.clientId;
   const clientVersion = clientData.metadata.version;
+  // Server-owned identity for the identify log and every client event.
+  const eventIdentity: ClientEventIdentity = {
+    hashedToken,
+    maskedToken,
+    clientId,
+    clientVersion,
+    mode: clientData.metadata.clientConfig?.universalBroker
+      ? 'universal'
+      : 'legacy',
+    deploymentId: clientData.metadata.deploymentId,
+  };
 
   if (
     clientVersion != 'local' &&
@@ -88,7 +104,7 @@ export const handleIdentifyOnSocket = (
       message: `Broker client version is outdated. Minimal version: ${minimalSupportedBrokerVersion}. Please upgrade to latest version.`,
     });
     socket.end();
-    return false;
+    return undefined;
   }
   if (
     clientVersion != 'local' &&
@@ -104,7 +120,10 @@ export const handleIdentifyOnSocket = (
     {
       maskedToken,
       hashedToken,
-      metadata: metadataWithoutFilters(clientData.metadata),
+      metadata: {
+        ...metadataWithoutFilters(clientData.metadata),
+        mode: eventIdentity.mode,
+      },
     },
     'New client connection identified.',
   );
@@ -134,8 +153,18 @@ export const handleIdentifyOnSocket = (
   }
   connections.set(token, clientPool);
 
-  socket.on('chunk', streamingResponse(token));
+  const legacyResponseHandler = streamingResponse(token);
+  socket.on('chunk', legacyResponseHandler);
   socket.on('request', response(token));
+  // Primus Spark extends EventEmitter at runtime. CLIENT_EVENT_MESSAGE is
+  // registered only here; removeAllListeners is therefore equivalent to
+  // removeListener on the one function we registered — safe to use because
+  // no other code registers on this event name.
+  // This guard prevents duplicate log writes if a client re-sends 'identify'.
+  (socket as unknown as import('events').EventEmitter).removeAllListeners(
+    CLIENT_EVENT_MESSAGE,
+  );
+  socket.on(CLIENT_EVENT_MESSAGE, handleClientEvent(eventIdentity));
   socket.on('incoming::ping', (time) => {
     const isTerminating =
       terminatingClientIdsPerToken.get(token)?.includes(clientId) ?? false;
@@ -155,5 +184,5 @@ export const handleIdentifyOnSocket = (
     async () => await clientConnected(token, clientId, clientVersion),
   );
   incrementSocketConnectionGauge();
-  return true;
+  return legacyResponseHandler;
 };

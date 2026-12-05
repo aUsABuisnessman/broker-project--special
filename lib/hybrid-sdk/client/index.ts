@@ -1,4 +1,4 @@
-import { v4 as uuidv4 } from 'uuid';
+import { uuidv4 } from '../common/utils/uuid';
 import { createWebSocket } from './socket';
 import { log as logger } from '../../logs/logger';
 import { forwardHttpRequest } from '../common/connectionToWorkloadInterface/forwardHttpRequest';
@@ -28,25 +28,26 @@ import { loadPlugins } from './brokerClientPlugins/pluginManager';
 import { manageWebsocketConnections } from './connectionsManager/manager';
 import { findPluginFolder } from '../common/config/config';
 import { retrieveAndLoadFilters } from './utils/filterLoading';
+import { probeIpv6WithIpv4Fallback } from './utils/probeIpv6WithIpv4Fallback';
+import { initGlobalProxy } from '../common/utils/proxy';
+import * as metrics from './metrics';
+import { emitShutdown } from './events';
+import { PROCESS_EXIT_REASONS, safeNodeErrno } from '../common/types/telemetry';
 
 const ONEDAY = 24 * 3600 * 1000; // 24h in ms
 
+// Minimal early handler — active until main() registers the full metrics-aware
+// handler below. Ensures structured logging for crashes during boot/init.
+// NOTE: If main() is called more than once, additional listeners will accumulate.
 process.on('uncaughtException', (error) => {
-  if (error.message == 'read ECONNRESET') {
-    logger.error(
-      { msg: error.message, stackTrace: error.stack },
-      'ECONNRESETs Catch all:',
-      error.message,
-    );
-  } else {
-    logger.error(
-      { msg: error.message, stackTrace: error.stack },
-      'Uncaught exception:',
-      error.message,
-    );
-    process.exit(1);
-  }
+  logger.error(
+    { msg: error.message, stackTrace: error.stack },
+    'Uncaught exception (pre-init):',
+    error.message,
+  );
+  process.exit(1);
 });
+
 export let websocketConnections: WebSocketConnection[];
 export const getWebsocketConnections = () => {
   return websocketConnections;
@@ -63,6 +64,28 @@ export const main = async (clientOpts: ClientOpts) => {
     logger.info(
       { brokerClientId: clientOpts.config.brokerClientId },
       'Generated broker client id.',
+    );
+
+    let metricsClient: metrics.Client;
+    try {
+      metricsClient = metrics.createClient(
+        clientOpts.config as metrics.RawConfig,
+      );
+    } catch (err) {
+      logger.fatal({ err }, 'Failed to initialize metrics client.');
+      process.exit(1);
+    }
+    metricsClient.incrementBrokerClientMetric();
+
+    // Make metricsClient available to workload handlers via clientOpts.
+    clientOpts.metricsClient = metricsClient;
+
+    // Replace the early module-scope handler with the full metrics-aware handler.
+    // NOTE: If main() is called more than once, additional listeners will
+    // accumulate after this point — each call registers a new handler on top.
+    process.removeAllListeners('uncaughtException');
+    process.on('uncaughtException', (error) =>
+      handleUncaughtException(error, metricsClient),
     );
 
     clientOpts.config.API_BASE_URL =
@@ -83,6 +106,21 @@ export const main = async (clientOpts: ClientOpts) => {
       process.env.SNYK_DISPATCHER_URL_PREFIX = '/hidden/brokers';
     }
     await validateMinimalConfig(clientOpts);
+
+    // Initialize global proxy support before the first outbound request.
+    initGlobalProxy(clientOpts.config.apiHostname);
+
+    if (clientOpts.config.IPV6_CONNECTIVITY_CHECK_ENABLED !== 'false') {
+      const brokerServerHost = new URL(
+        clientOpts.config.brokerServerUrl ?? 'https://broker.snyk.io',
+      ).hostname;
+      await probeIpv6WithIpv4Fallback(brokerServerHost);
+    } else {
+      logger.info(
+        {},
+        'IPv6 connectivity check disabled via IPV6_CONNECTIVITY_CHECK_ENABLED=false.',
+      );
+    }
 
     if (clientOpts.config.universalBrokerEnabled) {
       const pluginsFolderPath = await findPluginFolder(
@@ -131,10 +169,20 @@ export const main = async (clientOpts: ClientOpts) => {
       );
     } else {
       websocketConnections.push(
-        createWebSocket(clientOpts, globalIdentifyingMetadata, Role.primary),
+        createWebSocket(
+          clientOpts,
+          globalIdentifyingMetadata,
+          Role.primary,
+          metricsClient,
+        ),
       );
       websocketConnections.push(
-        createWebSocket(clientOpts, globalIdentifyingMetadata, Role.secondary),
+        createWebSocket(
+          clientOpts,
+          globalIdentifyingMetadata,
+          Role.secondary,
+          metricsClient,
+        ),
       );
     }
 
@@ -208,6 +256,9 @@ export const main = async (clientOpts: ClientOpts) => {
       close: (done) => {
         logger.info('Client websocket is closing.');
         server.close();
+        metricsClient.shutdown().catch((err) => {
+          logger.warn({ err }, 'Error shutting down metrics client.');
+        });
         for (let i = 0; i < websocketConnections.length; i++) {
           websocketConnections[i].destroy(function () {
             logger.info(
@@ -225,5 +276,46 @@ export const main = async (clientOpts: ClientOpts) => {
   } catch (err) {
     logger.warn({ err }, `Shutting down client.`);
     throw err;
+  }
+};
+
+// Exported for unit testing — behaviour-identical to the inline body that
+// previously lived in the `process.on('uncaughtException', ...)` callback
+// registered inside main().
+export const handleUncaughtException = (
+  error: Error,
+  metricsClient: metrics.Client,
+) => {
+  const isEconnreset = error.message === 'read ECONNRESET';
+  metricsClient.recordUncaughtException(
+    (error as NodeJS.ErrnoException).code ?? error.message ?? 'unknown',
+  );
+  if (isEconnreset) {
+    logger.warn(
+      { msg: error.message, stackTrace: error.stack },
+      'ECONNRESETs Catch all:',
+      error.message,
+    );
+  } else {
+    metricsClient.recordProcessExit(PROCESS_EXIT_REASONS.UNCAUGHT_EXCEPTION);
+    // safeNodeErrno strips non-standard .code values (e.g. library-defined ERR_* strings).
+    emitShutdown({
+      reason: PROCESS_EXIT_REASONS.UNCAUGHT_EXCEPTION,
+      uptimeSeconds: Math.round(process.uptime()),
+      errorCode: safeNodeErrno((error as NodeJS.ErrnoException).code),
+    });
+    logger.error(
+      { msg: error.message, stackTrace: error.stack },
+      'Uncaught exception:',
+      error.message,
+    );
+    const flushTimeout = new Promise<void>((resolve) =>
+      setTimeout(resolve, 2000),
+    );
+    Promise.race([metricsClient.forceFlush(), flushTimeout])
+      .catch((err) =>
+        logger.warn({ err }, 'Failed to flush metrics before exit.'),
+      )
+      .finally(() => process.exit(1));
   }
 };

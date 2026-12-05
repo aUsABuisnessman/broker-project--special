@@ -28,6 +28,8 @@ export interface PostFilterPreparedRequest {
   method: string;
   body?: any;
   timeoutMs?: number;
+  tlsOptions?: Record<string, boolean | string>;
+  requestId?: string;
 }
 
 export const prepareRequest = async (
@@ -83,6 +85,7 @@ export const prepareRequest = async (
     'x-forwarded-for',
     'x-forwarded-proto',
     'content-length',
+    'content-encoding',
     'host',
     'x-forwarded-host',
     'x-forwarded-port',
@@ -111,6 +114,12 @@ export const prepareRequest = async (
     if (payload.headers['forwarded']) {
       delete payload.headers['forwarded'];
     }
+  }
+
+  // Propagate under the generic x-request-id header for downstream services
+  // that do not read the snyk-specific header.
+  if (payload.headers['snyk-request-id'] && !payload.headers['x-request-id']) {
+    payload.headers['x-request-id'] = payload.headers['snyk-request-id'];
   }
 
   if (brokerToken && socketType === 'server') {
@@ -204,6 +213,7 @@ export const prepareRequest = async (
     url: result.url,
     headers: payload.headers,
     method: payload.method,
+    requestId: payload.requestId,
   };
   if (payload.body) {
     req.body = payload.body;

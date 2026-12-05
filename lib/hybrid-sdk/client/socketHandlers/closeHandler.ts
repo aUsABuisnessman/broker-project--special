@@ -1,12 +1,16 @@
 import { LoadedClientOpts } from '../../common/types/options';
 import { log as logger } from '../../../logs/logger';
 import { WebSocketConnection } from '../types/client';
+import { Client } from '../metrics/client';
+import { clearEventSocket } from '../events';
 
 export const closeHandler = (
   websocket: WebSocketConnection,
   clientOps: LoadedClientOpts,
   identifyingMetadata,
+  metricsClient: Client,
 ) => {
+  clearEventSocket(websocket);
   // default duration of -1 so that it is obvious if this misbehaves
   let durationMs = -1;
   if (websocket.connectionStartTime) {
@@ -22,4 +26,11 @@ export const closeHandler = (
     },
     'Websocket connection to the broker server was closed.',
   );
+
+  if (durationMs >= 0) {
+    metricsClient.recordConnectionDuration(
+      identifyingMetadata.role,
+      durationMs / 1000,
+    );
+  }
 };

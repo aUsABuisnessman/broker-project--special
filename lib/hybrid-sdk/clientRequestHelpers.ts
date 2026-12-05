@@ -9,9 +9,8 @@ import {
 } from './common/utils/metrics';
 import undefsafe from 'undefsafe';
 import { ExtendedLogContext } from './common/types/log';
-import { v4 as uuid } from 'uuid';
-import stream from 'stream';
-import { streamsStore } from './http/server-post-stream-handler';
+import { uuidv4 } from './common/utils/uuid';
+import { pendingResponseRegistry } from './http/server-post-stream-handler';
 import { maskToken } from './common/utils/token';
 import { makeRequestToDownstream } from './http/request';
 
@@ -28,7 +27,9 @@ export class HybridClientRequestHandler {
     this.res = res;
     this.options = getConfig();
 
-    this.req.headers['snyk-request-id'] ||= uuid();
+    // Surface the middleware-validated request ID in the WS payload.
+    // req.headers may still hold the unvalidated inbound value.
+    this.req.headers['snyk-request-id'] = this.req.requestId;
     this.responseWantedOverWs = req.headers['x-broker-ws-response']
       ? true
       : false;
@@ -36,11 +37,7 @@ export class HybridClientRequestHandler {
       url: this.req.url,
       requestMethod: this.req.method,
       requestHeaders: this.req.headers,
-      requestId:
-        this.req.headers['snyk-request-id'] &&
-        Array.isArray(this.req.headers['snyk-request-id'])
-          ? this.req.headers['snyk-request-id'].join(',')
-          : this.req.headers['snyk-request-id'] || '',
+      requestId: this.req.requestId,
       maskedToken: this.req['maskedToken'],
       hashedToken: this.req['hashedToken'],
       actingOrgPublicId: this.req.headers[
@@ -55,37 +52,34 @@ export class HybridClientRequestHandler {
 
     this.simplifiedContext = this.logContext;
     delete this.simplifiedContext.requestHeaders;
-    logger.info(this.simplifiedContext, '[HTTP Flow] Received request.');
+    logger.debug(this.simplifiedContext, '[HTTP Flow] Received request.');
   }
 
   private makeWebsocketRequestWithStreamingResponse() {
-    const streamingID = uuid();
-    const streamBuffer = new stream.PassThrough({ highWaterMark: 1048576 });
-    streamBuffer.on('error', (error) => {
-      // This may be a duplicate error, as the most likely cause of this is the POST handler calling destroy.
-      logger.error(
-        {
-          ...this.logContext,
-          error,
-          stackTrace: new Error('stacktrace generator').stack,
-        },
-        '[HTTP Flow][Relay] Error piping POST response stream through to HTTP response',
-      );
-      this.res.destroy(error);
-    });
+    const streamingID = uuidv4();
     this.logContext.streamingID = streamingID;
     logger.debug(
       this.logContext,
       '[HTTP Flow][Relay] Sending request over websocket connection expecting POST stream response',
     );
 
-    streamsStore.set(streamingID, {
+    const registration = pendingResponseRegistry.register(streamingID, {
       response: this.res,
-      streamBuffer,
-      streamSize: 0,
       brokerAppClientId: this.res.locals.brokerAppClientId ?? null,
+      legacyConnectionIdentifier:
+        this.req.params?.token ??
+        (this.options.universalBrokerEnabled
+          ? this.res.locals.websocket.identifier
+          : this.options.brokerToken),
     });
-    streamBuffer.pipe(this.res);
+    if (registration.status === 'destination-unavailable') {
+      logger.debug(
+        this.logContext,
+        '[HTTP Flow][Relay] Requester disconnected before POST stream registration.',
+      );
+      return;
+    }
+    this.res.setHeader('snyk-request-id', this.req.requestId);
     const simplifiedContextWithStreamingID = this.simplifiedContext;
     simplifiedContextWithStreamingID['streamingID'] = streamingID;
     logger.debug(
@@ -98,6 +92,7 @@ export class HybridClientRequestHandler {
       body: this.req.body,
       headers: this.req.headers,
       streamingID,
+      requestId: this.req.requestId,
     });
     incrementWebSocketRequestsTotal(false, 'outbound-request');
     return;
@@ -124,6 +119,7 @@ export class HybridClientRequestHandler {
         body: this.req.body,
         headers: this.req.headers,
         streamingID: '',
+        requestId: this.req.requestId,
       },
       (ioResponse) => {
         this.logContext.responseStatus = ioResponse.status;
@@ -163,7 +159,8 @@ export class HybridClientRequestHandler {
 
         const httpResponse = this.res
           .status(ioResponse.status)
-          .set(ioResponse.headers);
+          .set(ioResponse.headers)
+          .set('snyk-request-id', this.req.requestId);
 
         const encodingType = undefsafe(ioResponse, 'headers.transfer-encoding');
         try {
@@ -209,13 +206,18 @@ export class HybridClientRequestHandler {
       method: this.req.method,
       body: this.req.body,
       headers: this.req.headers,
+      requestId: this.req.requestId,
     };
 
     // deepcode ignore Ssrf: request URL comes from the filter response, with the origin url being injected by the filtered version
     makeRequestToDownstream(filteredReq)
       .then((resp) => {
         if (resp.statusCode) {
-          this.res.status(resp.statusCode).set(resp.headers).send(resp.body);
+          this.res
+            .status(resp.statusCode)
+            .set(resp.headers)
+            .set('snyk-request-id', this.req.requestId)
+            .send(resp.body);
         } else {
           this.res.status(500).send(resp.statusText);
         }

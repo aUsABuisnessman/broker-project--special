@@ -2,20 +2,26 @@ import { hashToken } from '../../common/utils/token';
 import { log as logger } from '../../../logs/logger';
 import { getConfig } from '../../common/config/config';
 
-import { v4 as uuid } from 'uuid';
+import { uuidv4 } from '../../common/utils/uuid';
 import { axiosInstance } from '../../http/axios';
+import { incrementDispatcherWrite } from '../../common/utils/metrics';
+
+// The dispatcher API validates the `version` query param against the single
+// version it serves, so it is fixed rather than configurable.
+const DISPATCHER_API_VERSION = '2022-12-02~experimental';
 
 class DispatcherClient {
   #url;
   #hostname;
   #id;
-  #version;
+  #target;
 
-  constructor(url, hostname, id, version) {
+  // `target` labels the dispatcher this client writes to for the broker_dispatcher_write_total metric.
+  constructor(url, hostname, id, target) {
     this.#url = url;
     this.#hostname = hostname;
     this.#id = id || 0;
-    this.#version = version || '2022-12-02~experimental';
+    this.#target = target;
   }
 
   async serverStarting() {
@@ -38,6 +44,7 @@ class DispatcherClient {
       { requestType: 'server-stopping' },
       `${this.#url}/internal/brokerservers/${this.#id}`,
       'delete',
+      undefined,
       cb,
     );
   }
@@ -92,10 +99,10 @@ class DispatcherClient {
   }
 
   async #makeRequest(logContext, url, method, requestBody?, cb?) {
-    const requestId = uuid();
+    const requestId = uuidv4();
     // version *must* be provided
     const urlWithVersion = new URL(url);
-    urlWithVersion.searchParams.append('version', this.#version);
+    urlWithVersion.searchParams.append('version', DISPATCHER_API_VERSION);
     url = urlWithVersion.toString();
     try {
       const response = await axiosInstance.request({
@@ -121,16 +128,17 @@ class DispatcherClient {
             headers,
             body,
             dispatcherUrl: this.#url,
-            dispatcherVersion: this.#version,
             serverId: this.#id,
           },
           'received unexpected status code communicating with Dispatcher',
         );
+        incrementDispatcherWrite(this.#target, 'failure');
       } else {
         logger.trace(
           { ...logContext, serverId: this.#id, requestId },
           'successfully sent request to Dispatcher',
         );
+        incrementDispatcherWrite(this.#target, 'success');
       }
     } catch (e: any) {
       logger.error(
@@ -140,11 +148,11 @@ class DispatcherClient {
           errorMessage: e.message,
           stackTrace: new Error('stack generator').stack,
           dispatcherUrl: this.#url,
-          dispatcherVersion: this.#version,
           serverId: this.#id,
         },
         'received error communicating with Dispatcher',
       );
+      incrementDispatcherWrite(this.#target, 'failure');
     }
 
     if (cb) cb();
@@ -159,20 +167,45 @@ export let serverStopping;
 
 const config = getConfig();
 
-if (config.dispatcherUrl) {
-  const kc = new DispatcherClient(
-    config.dispatcherUrl,
-    config.hostname,
-    config.hostname?.substring(config.hostname?.lastIndexOf('-') + 1),
-    config.dispatcherVersion,
-  );
+// Lifecycle events are sent to a single dispatcher. DISPATCHER_URL takes
+// precedence over GATEWAY_DISPATCHER_URL; the two are never written together.
+const selectDispatcher = (): DispatcherClient | undefined => {
+  if (config.dispatcherUrl) {
+    if (config.gatewayDispatcherUrl) {
+      logger.warn(
+        'Both DISPATCHER_URL and GATEWAY_DISPATCHER_URL set - using DISPATCHER_URL only.',
+      );
+    }
+    const serverId = config.hostname?.substring(
+      config.hostname?.lastIndexOf('-') + 1,
+    );
+    return new DispatcherClient(
+      config.dispatcherUrl,
+      config.hostname,
+      serverId,
+      'node-dispatcher',
+    );
+  }
+  if (config.gatewayDispatcherUrl) {
+    return new DispatcherClient(
+      config.gatewayDispatcherUrl,
+      config.hostname,
+      config.hostname,
+      'envoy-dispatcher',
+    );
+  }
+  return undefined;
+};
 
+const dispatcherClient = selectDispatcher();
+
+if (dispatcherClient) {
   clientConnected = async function (token, clientId, clientVersion) {
-    return kc.clientConnected(token, clientId, clientVersion);
+    await dispatcherClient.clientConnected(token, clientId, clientVersion);
   };
 
   clientPinged = async function (token, clientId, clientVersion, time) {
-    return kc.clientConnected(
+    await dispatcherClient.clientConnected(
       token,
       clientId,
       clientVersion,
@@ -182,19 +215,19 @@ if (config.dispatcherUrl) {
   };
 
   clientDisconnected = async function (token, clientId) {
-    return kc.clientDisconnected(token, clientId);
+    await dispatcherClient.clientDisconnected(token, clientId);
   };
 
   serverStarting = async function () {
-    return kc.serverStarting();
+    await dispatcherClient.serverStarting();
   };
 
   serverStopping = async function (cb) {
-    return kc.serverStopping(cb);
+    await dispatcherClient.serverStopping(cb);
   };
 } else {
   logger.error(
-    'DISPATCHER_URL not set - creating no-op functions to ensure server still functions.',
+    'No dispatcher URL set - creating no-op functions to ensure server still functions.',
   );
   clientConnected = async function () {
     logger.trace('Client connected - no-op instead of notifying dispatcher.');

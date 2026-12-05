@@ -2,10 +2,12 @@ import express from 'express';
 import bodyParser from 'body-parser';
 import fs from 'fs';
 import { log as logger } from '../../../logs/logger';
+import { setRequestIdHeader } from './middleware/requestId';
 import {
   maskToken,
   hashToken,
   extractBrokerTokenFromUrl,
+  safeUrl,
 } from '../utils/token';
 import { createServer as createHttpServer } from 'http';
 import { createServer as createHttpsServer } from 'https';
@@ -34,6 +36,7 @@ export const webserver = (config, altPort: number) => {
 
   app.disable('x-powered-by');
 
+  app.use(setRequestIdHeader());
   app.use(markEmptyRequestBody);
   app.use(
     bodyParser.raw({
@@ -47,15 +50,14 @@ export const webserver = (config, altPort: number) => {
   app.use((err, req, res, next) => {
     if (err) {
       const brokerToken = extractBrokerTokenFromUrl(req.url);
-      const maskedToken = maskToken(brokerToken);
       const hashedToken = hashToken(brokerToken);
       logger.error(
         {
-          url: req.url.replaceAll(brokerToken, maskedToken),
+          url: safeUrl(req.url),
           requestMethod: req.method,
           requestHeaders: req.headers,
-          requestId: req.headers['snyk-request-id'] || '',
-          maskedToken: maskedToken,
+          requestId: req.requestId,
+          maskedToken: maskToken(brokerToken),
           hashedToken: hashedToken,
           error: err,
         },

@@ -18,20 +18,33 @@ import {
   WorkloadType,
 } from '../hybrid-sdk/workloadFactory';
 import { prepareRequest } from './prepareRequest';
+import { emitError } from '../hybrid-sdk/client/events';
 import { ExtendedLogContext } from '../hybrid-sdk/common/types/log';
+import {
+  BROKER_ERROR_CODES,
+  classifyDownstreamError,
+  statusForErrorCode,
+} from '../hybrid-sdk/common/types/telemetry';
 import {
   incrementWebSocketRequestsTotal,
   incrementHttpRequestsTotal,
 } from '../hybrid-sdk/common/utils/metrics';
+import type { Client as MetricsClient } from '../hybrid-sdk/client/metrics/client';
 import { maskToken, hashToken } from '../hybrid-sdk/common/utils/token';
 import { WebSocketServer } from '../hybrid-sdk/server/types/socket';
 import { WebSocketConnection } from '../hybrid-sdk/client/types/client';
+
+// Converts status code to string like 5xx
+function statusClass(statusCode: number | undefined): string {
+  return statusCode != null ? `${String(statusCode)[0]}xx` : 'unknown';
+}
 
 export type BrokerWorkloadOptions = {
   config: {
     brokerType: 'client' | 'server';
     universalBrokerEnabled: boolean;
   };
+  metricsClient?: MetricsClient;
 };
 
 /**
@@ -90,16 +103,8 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
         ? 'websocket'
         : 'http',
       ...correlationHeaders,
+      requestId: payload.requestId,
     };
-
-    if (!correlationHeaders.requestId) {
-      // This should be a warning but older clients won't send one
-      // TODO make this a warning when significant majority of clients are on latest version
-      logger.debug(
-        logContext,
-        'Header Snyk-Request-Id not included in headers passed through',
-      );
-    }
 
     const responseHandler = new HybridResponseHandler(
       {
@@ -115,12 +120,14 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
 
     const simplifiedContext = structuredClone(logContext);
     delete simplifiedContext.requestHeaders;
-    logger.info(
+    logger.debug(
       simplifiedContext,
       `[Websocket Flow] Received request from ${
         process.env.BROKER_TYPE == 'client' ? 'client' : 'server'
       }`,
     );
+
+    const metricsClient = this.options.metricsClient;
 
     const matchedFilterRule = filterRequest(
       payload,
@@ -129,14 +136,16 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
     );
     if (!matchedFilterRule) {
       incrementWebSocketRequestsTotal(true, 'inbound-request');
+      metricsClient?.recordRequest('broker-server', false);
       const reason =
         '[Websocket Flow][Blocked Request] Does not match any accept rule';
       logContext.error = 'Blocked by filter rules';
       logger.warn(logContext, reason);
-      // TODO: need to type the response object
       return responseHandler.sendResponse({
-        status: 401,
+        status: statusForErrorCode(BROKER_ERROR_CODES.FILTER_BLOCKED),
+        errorType: BROKER_ERROR_CODES.FILTER_BLOCKED,
         body: {
+          code: BROKER_ERROR_CODES.FILTER_BLOCKED,
           message: 'blocked',
           reason,
           url: payload.url,
@@ -153,6 +162,11 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
       );
 
       incrementWebSocketRequestsTotal(false, 'inbound-request');
+      metricsClient?.recordRequest('broker-server', true);
+      const streaming = Boolean(payload.streamingID);
+      metricsClient?.recordDownstreamRequest(streaming);
+      const contextId = payload.headers['x-snyk-broker-context-id'] ?? null;
+      // mutates the payload
       const preparedRequest = await prepareRequest(
         urlInterpolated,
         payload,
@@ -161,8 +175,13 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
         this.connectionIdentifier,
         this.websocketConnectionHandler?.socketType,
       );
+      if (preparedRequest.error) {
+        return responseHandler.sendResponse({
+          status: preparedRequest.error.status,
+          body: preparedRequest.error.errorMsg,
+        });
+      }
       if (this.options.config.universalBrokerEnabled) {
-        const contextId = payload.headers['x-snyk-broker-context-id'] ?? null;
         preparedRequest.req = await runPreRequestPlugins(
           this.options,
           this.connectionIdentifier,
@@ -178,44 +197,100 @@ export class BrokerWorkload extends Workload<WorkloadType.remoteServer> {
       }
       incrementHttpRequestsTotal(false, 'outbound-request');
 
-      if (payload.streamingID) {
-        // indicates server supports streaming
-        try {
-          const downstreamRequestIncomingResponse =
-            await makeStreamingRequestToDownstream(preparedRequest.req);
-          responseHandler.streamDataResponse(downstreamRequestIncomingResponse);
-        } catch (e) {
-          logger.error(
-            {
-              ...logContext,
-              error: e,
-              stackTrace: new Error('stacktrace generator').stack,
-            },
-            '[Downstream] Caught error making streaming request to downstream ',
-          );
-        }
-      } else {
-        // here if request against server had header x-broker-ws-response:true
-        try {
-          const response = await makeRequestToDownstream(preparedRequest.req);
-          const status = (response && response.statusCode) || 500;
-          if (status > 404) {
-            logger.warn(
-              {
-                statusCode: response.statusCode,
-                url: preparedRequest.req.url,
-              },
-              `[Websocket Flow][Inbound] Unexpected status code for relayed request.`,
+      try {
+        metricsClient?.incrementInflight();
+        if (streaming) {
+          // indicates server supports streaming
+          try {
+            const start = performance.now();
+            const downstreamRequestIncomingResponse =
+              await makeStreamingRequestToDownstream(preparedRequest.req);
+            metricsClient?.recordDownstreamDuration(
+              true,
+              (performance.now() - start) / 1000, // convert ms to seconds
             );
+            const contentLength =
+              downstreamRequestIncomingResponse.headers['content-length'];
+            if (contentLength) {
+              const bytes = parseInt(contentLength, 10);
+              if (!isNaN(bytes)) {
+                metricsClient?.recordUpstreamResponseBytes(bytes);
+              }
+            }
+            responseHandler.streamDataResponse(
+              downstreamRequestIncomingResponse,
+            );
+          } catch (e) {
+            logger.error(
+              {
+                ...logContext,
+                error: e,
+                stackTrace: new Error('stacktrace generator').stack,
+              },
+              '[Downstream] Caught error making streaming request to downstream ',
+            );
+            const code = classifyDownstreamError(e);
+            // Bounded classification only — never the downstream message/body.
+            emitError({
+              errorCode: code,
+              requestId: logContext.requestId,
+              integrationType: logContext.connectionName,
+            });
+            return responseHandler.sendResponse({
+              status: statusForErrorCode(code),
+              errorType: code,
+              body: { code, message: (e as Error)?.message },
+            });
           }
-          responseHandler.sendDataResponse(response, logContext);
-        } catch (error) {
-          logError(logContext, error);
-          return responseHandler.sendResponse({
-            status: 500,
-            body: error,
-          });
+        } else {
+          // here if request against server had header x-broker-ws-response:true
+          const start = performance.now();
+          try {
+            const response = await makeRequestToDownstream(preparedRequest.req);
+            metricsClient?.recordDownstreamDuration(
+              false,
+              (performance.now() - start) / 1000,
+            );
+            metricsClient?.recordDownstreamStatus(
+              statusClass(response?.statusCode),
+            );
+            const status = (response && response.statusCode) || 500;
+            // Threshold matches downstream-post-stream-to-server.ts: surface
+            // 401/403 and all 5xx (customer-actionable auth/scope/upstream
+            // issues) but skip 404, which is often a probe on the happy path.
+            // Prior `status > 404` accidentally also silenced 401/402/403.
+            if (status >= 400 && status !== 404) {
+              logger.warn(
+                {
+                  statusCode: response.statusCode,
+                  url: preparedRequest.req.url,
+                  requestId: logContext.requestId,
+                },
+                `[Websocket Flow][Inbound] Non-2xx response from downstream SCM.`,
+              );
+            }
+            responseHandler.sendDataResponse(response, logContext);
+          } catch (error) {
+            metricsClient?.recordDownstreamDuration(
+              false,
+              (performance.now() - start) / 1000,
+            );
+            metricsClient?.recordDownstreamStatus('5xx');
+            logError(logContext, error);
+            const code = classifyDownstreamError(error);
+            // emitError is intentionally absent here: the caller receives a
+            // structured HTTP error response, making the failure observable
+            // via the response path. Only the streaming catch emits, because
+            // streaming failures are otherwise silent to the server.
+            return responseHandler.sendResponse({
+              status: statusForErrorCode(code),
+              errorType: code,
+              body: { code, message: (error as Error)?.message },
+            });
+          }
         }
+      } finally {
+        metricsClient?.decrementInflight();
       }
     }
   }

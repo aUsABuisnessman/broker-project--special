@@ -1,5 +1,5 @@
-ARG BASE_IMAGE=ubuntu:24.04
-ARG NODE_VERSION=20.19.0
+ARG BASE_IMAGE=ubuntu:26.04
+ARG NODE_VERSION=24.22.1
 
 
 FROM ${BASE_IMAGE} AS node-base
@@ -24,6 +24,7 @@ RUN <<EOF
     apt install --assume-yes \
       curl \
       gpg \
+      libatomic1 \
       xz-utils
     # install node
     ARCH= && dpkgArch="$(dpkg --print-architecture)"
@@ -38,19 +39,14 @@ RUN <<EOF
     esac
     # gpg keys listed at https://github.com/nodejs/node#release-keys
     for key in \
-      4ED778F539E3634C779C87C6D7062848A1AB005C \
-      141F07595B7B3FFE74309A937405533BE57C7D57 \
-      74F12602B6F1C4E913FAA37AD3A89613643B6201 \
+      5BE8A3F6C8A5C01D106C0AD820B1A390B168D356 \
       DD792F5973C6DE52C432CBDAC77ABFA00DDBF2B7 \
       CC68F5A3106FF448322E48ED27F5E38D5B0A215F \
-      61FC681DFB92A079F1685E77973F295594EC4689 \
       8FCCA13FEF1D0C2E91008E09770F7A9A5AE15600 \
-      C4F0DFFF4E8C1A8236409D08E73BC641CC11F4C8 \
       890C08DB8579162FEE0DF9DB8BEAB4DFCF555EF4 \
       C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C \
       108F52B48DB57BB0CC439B2997B01419BD92F80A \
       A363A499291CBBC940DD62E41F10027AF002F8B0 \
-      C0D6248439F1D5604AAFFB4021D900FFDB233756 \
     ; do \
       gpg --batch --keyserver hkp://keys.openpgp.org --recv-keys "$key" || \
       gpg --batch --keyserver hkp://pgp.mit.edu --recv-keys "$key" || \
@@ -70,6 +66,8 @@ RUN <<EOF
     npm install --global npm@latest
     npm cache clean --force
     npm --version
+    # remove non-needed binaries not intalled as packages
+    rm -f /usr/bin/pebble && rm -rf /var/lib/pebble
     # remove non-needed packages and clean apt cache
     apt remove --assume-yes \
       curl \
@@ -131,6 +129,12 @@ COPY --from=broker-builder --chown=node:node /home/node/snyk-broker/dist /home/n
 COPY --from=broker-builder --chown=node:node /home/node/snyk-broker/node_modules /home/node/snyk-broker/node_modules
 COPY --chown=node:node config.default.json /home/node/config.default.json
 COPY --chown=node:node defaultFilters /home/node/defaultFilters
+
+# Remove npm from final image - not needed at runtime (broker runs pre-compiled JS)
+# This eliminates container scan findings for npm-bundled vulnerabilities:
+# - tar@7.5.9 (SNYK-JS-TAR-15416075)
+# - minimatch@10.2.2 (SNYK-JS-MINIMATCH-15353387, SNYK-JS-MINIMATCH-15353389)
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /home/node
 USER node

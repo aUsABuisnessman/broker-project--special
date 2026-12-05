@@ -1,6 +1,7 @@
 // import '../common/http/patch-https-request-for-proxying';
 
 import Primus from 'primus';
+import { uuidv4 } from '../common/utils/uuid';
 import { log as logger } from '../../logs/logger';
 import primusEmitter from 'primus-emitter';
 import {
@@ -16,30 +17,58 @@ import { requestHandler } from './socketHandlers/requestHandler';
 import { chunkHandler } from './socketHandlers/chunkHandler';
 import { initializeSocketHandlers } from './socketHandlers/init';
 
-import { CONFIGURATION, LoadedClientOpts } from '../common/types/options';
+import { LoadedClientOpts } from '../common/types/options';
 import { maskToken } from '../common/utils/token';
-import { getAuthConfig } from './auth/oauth';
+import {
+  getAccessToken,
+  invalidateToken,
+  isOAuthClientInitialized,
+} from './auth/oauth';
+import { Client, NoopClient } from './metrics';
 import { getServerId } from './dispatcher';
 import { determineFilterType } from './utils/filterSelection';
 import { notificationHandler } from './socketHandlers/notificationHandler';
 import { renewBrokerServerConnection } from './auth/brokerServerConnection';
+import { AuthRenewalError } from './auth/errors';
 import version from '../common/utils/version';
 import { addServerIdAndRoleQS } from '../http/utils';
 import { serviceHandler } from './socketHandlers/serviceHandler';
+import { emitError, emitShutdown } from './events';
+import {
+  BROKER_ERROR_CODES,
+  PROCESS_EXIT_REASONS,
+} from '../common/types/telemetry';
 
-const getAuthExpirationTimeout = (config: CONFIGURATION) => {
-  return (
-    config.AUTH_EXPIRATION_OVERRIDE ??
-    (getAuthConfig().accessToken?.expiresIn - 60) * 1000
+const MAX_CONSECUTIVE_AUTH_FAILURES = 3;
+
+// A GA universal client always authenticates.
+// SKIP_REMOTE_CONFIG (local-config) mode never initializes OAuth and is exempt.
+const clientShouldAuthenticate = (
+  config: LoadedClientOpts['config'],
+): boolean =>
+  Boolean(
+    config.universalBrokerEnabled &&
+      config.UNIVERSAL_BROKER_GA &&
+      !config.SKIP_REMOTE_CONFIG,
   );
-};
 
+/**
+ * Creates a pair of WebSocket connections (primary and secondary) for the given connection key.
+ * Each logical connection is represented by two sockets so they can be managed as a pair
+ * (e.g. by shutDownConnectionPair).
+ *
+ * @param clientOpts - Loaded client config and options
+ * @param globalIdentifyingMetadata - Base identifying metadata (friendlyName, identifier, etc. are set per connection)
+ * @param connectionKey - Key into config.connections for this connection
+ * @returns The primary and secondary WebSocket connections as a tuple
+ * @throws If the connection has no identifier
+ */
 export const createWebSocketConnectionPairs = async (
-  websocketConnections: WebSocketConnection[],
   clientOpts: LoadedClientOpts,
   globalIdentifyingMetadata: IdentifyingMetadata,
   connectionKey,
-) => {
+  metricsClient: Client = new NoopClient(),
+): Promise<[WebSocketConnection, WebSocketConnection]> => {
   const socketIdentifyingMetadata = structuredClone(globalIdentifyingMetadata);
   socketIdentifyingMetadata.friendlyName = connectionKey;
   socketIdentifyingMetadata.id =
@@ -90,18 +119,37 @@ export const createWebSocketConnectionPairs = async (
     clientOpts.config.connections[`${socketIdentifyingMetadata.friendlyName}`]
       .serverId ?? '';
 
-  websocketConnections.push(
-    createWebSocket(clientOpts, socketIdentifyingMetadata, Role.primary),
-  );
-  websocketConnections.push(
-    createWebSocket(clientOpts, socketIdentifyingMetadata, Role.secondary),
-  );
+  // Ensure a token is fetched before constructing sockets so the initial
+  // handshake carries an Authorization header regardless of the caller.
+  let initialAuthHeader: string | undefined;
+  if (clientShouldAuthenticate(clientOpts.config)) {
+    initialAuthHeader = await getAccessToken();
+  }
+
+  return [
+    createWebSocket(
+      clientOpts,
+      socketIdentifyingMetadata,
+      Role.primary,
+      metricsClient,
+      initialAuthHeader,
+    ),
+    createWebSocket(
+      clientOpts,
+      socketIdentifyingMetadata,
+      Role.secondary,
+      metricsClient,
+      initialAuthHeader,
+    ),
+  ];
 };
 
 export const createWebSocket = (
   clientOpts: LoadedClientOpts,
   originalIdentifyingMetadata: IdentifyingMetadata,
   role?: Role,
+  metricsClient: Client = new NoopClient(),
+  initialAuthHeader?: string,
 ): WebSocketConnection => {
   const identifyingMetadata = Object.assign({}, originalIdentifyingMetadata);
   identifyingMetadata.role = role ?? Role.primary;
@@ -113,6 +161,20 @@ export const createWebSocket = (
       `Invalid Broker identifier in websocket tunnel creation step.`,
     );
   }
+
+  // Missing OAuth for an authenticating client is fatal rather than a silent
+  // downgrade to an unauthenticated (legacy-routed) connection.
+  const shouldAuthenticate = clientShouldAuthenticate(clientOpts.config);
+  if (shouldAuthenticate && !isOAuthClientInitialized()) {
+    logger.fatal(
+      { connection: maskToken(identifyingMetadata.identifier) },
+      'UNIVERSAL_BROKER_GA is enabled but the OAuth client is not initialized; cannot authenticate.',
+    );
+    throw new Error(
+      'UNIVERSAL_BROKER_GA is enabled but the OAuth client is not initialized.',
+    );
+  }
+
   const Socket = Primus.createSocket({
     transformer: 'engine.io',
     parser: 'EJSON',
@@ -148,16 +210,27 @@ export const createWebSocket = (
     pong: parseInt(localClientOps.config.socketPongTimeout) || 10000,
     timeout: parseInt(localClientOps.config.socketConnectTimeout) || 10000,
   };
-  if (getAuthConfig().accessToken && clientOpts.config.UNIVERSAL_BROKER_GA) {
-    socketSettings['transport'] = {
-      extraHeaders: {
-        Authorization: getAuthConfig().accessToken.authHeader,
-        'x-snyk-broker-client-id': identifyingMetadata.clientId,
-        'x-snyk-broker-client-role': identifyingMetadata.role,
-        'x-broker-client-version': version,
-      },
+
+  let currentRequestId = uuidv4();
+  // Last-known-good auth header. Seeded before the first handshake and refreshed
+  // by the renewal timer and the error handler, so header building stays
+  // synchronous and never drops to unauthenticated for an authenticating client.
+  let lastAuthHeader = initialAuthHeader;
+  const buildExtraHeaders = (requestId: string): Record<string, string> => {
+    const headers: Record<string, string> = {
+      'x-snyk-broker-client-id': identifyingMetadata.clientId,
+      'x-snyk-broker-client-role': identifyingMetadata.role,
+      'x-broker-client-version': version,
+      'snyk-request-id': requestId,
     };
-  }
+    if (shouldAuthenticate && lastAuthHeader) {
+      headers.Authorization = lastAuthHeader;
+    }
+    return headers;
+  };
+  socketSettings['transport'] = {
+    extraHeaders: buildExtraHeaders(currentRequestId),
+  };
   const websocket = new Socket(
     localClientOps.config.brokerServerUrlForSocket,
     socketSettings,
@@ -176,70 +249,107 @@ export const createWebSocket = (
   websocket.clientConfig = identifyingMetadata.clientConfig;
   websocket.role = identifyingMetadata.role;
 
-  if (getAuthConfig().accessToken && clientOpts.config.UNIVERSAL_BROKER_GA) {
+  if (shouldAuthenticate) {
     // The access token is not sent when making requests over the websocket, so we must re-validate
     // the token periodically to keep the connection alive. Connections that do not re-validate the
     // access token will be marked as stale and closed by the server.
+    const renewalIntervalMs =
+      clientOpts.config.AUTH_EXPIRATION_OVERRIDE ?? 10 * 60 * 1000;
+    let consecutiveAuthFailures = 0;
+
     const timeoutHandler = async () => {
       const commonLogFields = {
         connection: maskToken(identifyingMetadata.identifier),
         role: identifyingMetadata.role,
       };
 
-      websocket.transport.extraHeaders = {
-        Authorization: getAuthConfig().accessToken.authHeader,
-        'x-snyk-broker-client-id': identifyingMetadata.clientId,
-        'x-snyk-broker-client-role': identifyingMetadata.role,
-        'x-broker-client-version': version,
-      };
+      try {
+        const renewOnce = async () => {
+          lastAuthHeader = await getAccessToken();
+          return renewBrokerServerConnection(
+            {
+              connectionIdentifier: identifyingMetadata.identifier!,
+              brokerClientId: identifyingMetadata.clientId,
+              authorization: lastAuthHeader,
+              role: identifyingMetadata.role,
+              serverId: serverId,
+            },
+            clientOpts.config,
+          );
+        };
 
-      logger.debug(commonLogFields, 'Renewing auth.');
-      const renewResponse = await renewBrokerServerConnection(
-        {
-          connectionIdentifier: identifyingMetadata.identifier!,
-          brokerClientId: identifyingMetadata.clientId,
-          authorization: getAuthConfig().accessToken.authHeader,
-          role: identifyingMetadata.role,
-          serverId: serverId,
-        },
-        clientOpts.config,
-      );
+        logger.debug(commonLogFields, 'Renewing auth.');
+        let renewResponse = await renewOnce();
 
-      const statusClass = Math.floor((renewResponse.statusCode ?? 0) / 100);
-      switch (statusClass) {
-        case 2: // 2XX - success
-          logger.debug(commonLogFields, 'Auth renewed.');
-          break;
-        case 4: // 4XX - client error - unrecoverable
+        if (renewResponse.statusCode === 401) {
+          logger.debug(
+            commonLogFields,
+            'Auth renewal returned 401; invalidating cached token and retrying once.',
+          );
+          invalidateToken();
+          renewResponse = await renewOnce();
+        }
+
+        const statusCode = renewResponse.statusCode ?? 0;
+        const statusClass = Math.floor(statusCode / 100);
+        if (statusClass !== 2) {
+          throw new AuthRenewalError(statusCode);
+        }
+
+        consecutiveAuthFailures = 0;
+        logger.debug(commonLogFields, 'Auth renewed.');
+        // Rebuild extraHeaders so the next reconnect uses the token just
+        // refreshed into lastAuthHeader (including via the 401-retry path).
+        websocket.transport.extraHeaders = buildExtraHeaders(currentRequestId);
+      } catch (err) {
+        const statusCode = err instanceof AuthRenewalError ? err.statusCode : 0;
+        const errField = err instanceof AuthRenewalError ? undefined : err;
+        // Drop the token so the next attempt refreshes rather than reusing the rejected one.
+        invalidateToken();
+        consecutiveAuthFailures++;
+        metricsClient.recordAuthRenewalFailure(statusCode);
+
+        if (consecutiveAuthFailures >= MAX_CONSECUTIVE_AUTH_FAILURES) {
           logger.fatal(
-            {
-              ...commonLogFields,
-              responseCode: renewResponse.statusCode,
-            },
-            'Failed to renew connection due to a client error. Exiting...',
+            { ...commonLogFields, responseCode: statusCode, err: errField },
+            `Failed to renew connection ${consecutiveAuthFailures} consecutive times. Exiting...`,
           );
+          metricsClient.recordProcessExit(
+            PROCESS_EXIT_REASONS.OAUTH_TOKEN_UNAVAILABLE,
+          );
+          emitShutdown({
+            reason: PROCESS_EXIT_REASONS.OAUTH_TOKEN_UNAVAILABLE,
+            uptimeSeconds: Math.round(process.uptime()),
+          });
+          await metricsClient.forceFlush().catch((flushErr) => {
+            logger.warn(
+              { ...commonLogFields, err: flushErr },
+              'Failed to flush metrics before exit',
+            );
+          });
           process.exit(1);
-          return; // process.exit is overridden during testing, so we return instead
-        default: // log and retry
-          logger.warn(
-            {
-              ...commonLogFields,
-              responseCode: renewResponse.statusCode,
-            },
-            'Failed to renew connection.',
-          );
-      }
+          return;
+        }
 
-      websocket.timeoutHandlerId = setTimeout(
-        timeoutHandler,
-        getAuthExpirationTimeout(clientOpts.config),
-      );
+        logger.warn(
+          {
+            ...commonLogFields,
+            responseCode: statusCode,
+            consecutiveAuthFailures,
+            err: errField,
+          },
+          'Failed to renew connection.',
+        );
+        emitError({ errorCode: BROKER_ERROR_CODES.AUTH_RENEWAL_FAILED });
+      } finally {
+        websocket.timeoutHandlerId = setTimeout(
+          timeoutHandler,
+          renewalIntervalMs,
+        );
+      }
     };
 
-    websocket.timeoutHandlerId = setTimeout(
-      timeoutHandler,
-      getAuthExpirationTimeout(clientOpts.config),
-    );
+    websocket.timeoutHandlerId = setTimeout(timeoutHandler, renewalIntervalMs);
   }
 
   websocket.on('incoming::error', (e) => {
@@ -250,6 +360,7 @@ export const createWebSocket = (
     {
       url: localClientOps.config.brokerServerUrlForSocket,
       serverId: serverId,
+      requestId: currentRequestId,
     },
     `Broker client is connecting to broker server ${role}.`,
   );
@@ -260,9 +371,27 @@ export const createWebSocket = (
     identifyHandler(serverData, websocket),
   );
 
-  websocket.on('reconnect scheduled', reconnectScheduledHandler);
+  websocket.on('reconnect scheduled', (opts) => {
+    metricsClient.setConnectionState('reconnecting', identifyingMetadata.role);
+    metricsClient.recordReconnect();
 
-  websocket.on('reconnect failed', () => reconnectFailedHandler(websocket));
+    currentRequestId = uuidv4();
+    websocket.transport.extraHeaders = buildExtraHeaders(currentRequestId);
+    reconnectScheduledHandler(opts, currentRequestId);
+  });
+
+  websocket.on('reconnect failed', () => {
+    metricsClient.setConnectionState('failed', identifyingMetadata.role);
+    // No client-shutdown event here: 'close' already fired and cleared the
+    // event socket, and the transport is permanently down — the event could
+    // never be delivered. The reason is still observable via the
+    // process_exit metric, which flushes over the OTLP channel, not the WS.
+    metricsClient.recordProcessExit(PROCESS_EXIT_REASONS.RECONNECT_EXHAUSTION);
+    metricsClient.forceFlush().catch((err) => {
+      logger.warn({ err }, 'Failed to flush metrics before exit');
+    });
+    reconnectFailedHandler(websocket);
+  });
 
   websocket.on(
     'chunk',
@@ -283,15 +412,32 @@ export const createWebSocket = (
   );
   websocket.on('notification', notificationHandler);
   websocket.on('error', errorHandler);
+  if (shouldAuthenticate) {
+    // Refresh the sticky auth header on a connection error so the next backoff
+    // reconnect carries a fresh token; the current header is retained meanwhile.
+    websocket.on('error', () => {
+      void getAccessToken()
+        .then((header) => {
+          lastAuthHeader = header;
+        })
+        .catch(() => {
+          /* failure already logged/recorded in the oauth layer */
+        });
+    });
+  }
 
   websocket.on('open', () =>
-    openHandler(websocket, localClientOps, identifyingMetadata),
+    openHandler(websocket, localClientOps, identifyingMetadata, metricsClient),
   );
 
   websocket.on('service', serviceHandler);
 
+  websocket.on('incoming::pong', (time: number) => {
+    metricsClient.recordPingLatency((Date.now() - time) / 1000);
+  });
+
   websocket.on('close', () => {
-    closeHandler(websocket, localClientOps, identifyingMetadata);
+    closeHandler(websocket, localClientOps, identifyingMetadata, metricsClient);
   });
 
   return websocket;

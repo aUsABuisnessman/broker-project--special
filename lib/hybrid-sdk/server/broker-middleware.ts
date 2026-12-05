@@ -12,9 +12,13 @@ export const validateBrokerTypeMiddleware = (
     localConfig.brokerServerUniversalConfigEnabled &&
     !req?.headers['x-snyk-broker-type']
   ) {
-    const logContext = { url: req.url, headers: req.headers };
+    const logContext = {
+      url: req.url,
+      headers: req.headers,
+      requestId: req.requestId,
+    };
     logger.warn(
-      { logContext },
+      logContext,
       'Error: Request does not contain the x-snyk-broker-type header.',
     );
     // Will eventually return an error when all services will have this enabled

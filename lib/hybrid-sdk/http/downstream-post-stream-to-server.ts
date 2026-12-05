@@ -4,40 +4,47 @@ import { pipeline } from 'stream/promises';
 
 import version from '../common/utils/version';
 
-import { getProxyForUrl } from 'proxy-from-env';
-import { bootstrap } from 'global-agent';
+import { initGlobalProxy } from '../common/utils/proxy';
 import https from 'https';
 import http from 'http';
 
-import { getAuthConfig } from '../client/auth/oauth';
+import {
+  getAccessToken,
+  invalidateToken,
+  isOAuthClientInitialized,
+} from '../client/auth/oauth';
 import { addServerIdAndRoleQS } from './utils';
 import { getConfig } from '../common/config/config';
 import type { ExtendedLogContext } from '../common/types/log';
 import { replaceUrlPartialChunk } from '../common/utils/replace-vars';
+import { getResponseBodyUrlSubstitutionPolicy } from '../common/utils/response-body-url-substitution';
+import { classifyDownstreamStatus } from '../common/types/telemetry';
+import { performance } from 'node:perf_hooks';
 
 const BROKER_CONTENT_TYPE = 'application/vnd.broker.stream+octet-stream';
 
+const RETRYABLE_ERROR_CODES = new Set([
+  'ECONNRESET',
+  'ENOTFOUND',
+  'ESOCKETTIMEOUT',
+  'ECONNREFUSED',
+  'ETIMEDOUT',
+]);
+const CONNECTION_MAX_RETRIES = 3;
+const CONNECTION_RETRY_DELAY_MS = 500;
+
 const client = getConfig().brokerServerUrl?.startsWith('https') ? https : http;
 
-if (process.env.HTTP_PROXY || process.env.http_proxy) {
-  process.env.HTTP_PROXY = process.env.HTTP_PROXY || process.env.http_proxy;
-}
-if (process.env.HTTPS_PROXY || process.env.https_proxy) {
-  process.env.HTTPS_PROXY = process.env.HTTPS_PROXY || process.env.https_proxy;
-}
-if (process.env.NO_PROXY || process.env.no_proxy) {
-  process.env.NO_PROXY = process.env.NO_PROXY || process.env.no_proxy;
-}
-const proxyUri = getProxyForUrl(getConfig().brokerServerUrl);
-if (proxyUri) {
-  bootstrap({
-    environmentVariableNamespace: '',
-  });
-}
+initGlobalProxy(getConfig().brokerServerUrl);
 
 interface Logger {
   debug(message: string): void;
   debug(
+    context: Partial<ExtendedLogContext> & Record<string, any>,
+    message: string,
+  ): void;
+  warn(message: string): void;
+  warn(
     context: Partial<ExtendedLogContext> & Record<string, any>,
     message: string,
   ): void;
@@ -47,6 +54,48 @@ interface Logger {
     message: string,
   ): void;
   child(context: Partial<ExtendedLogContext> & Record<string, any>): Logger;
+}
+
+function isNodeError(error: unknown): error is NodeJS.ErrnoException {
+  return (
+    error !== null &&
+    typeof error === 'object' &&
+    'message' in error &&
+    'code' in error
+  );
+}
+
+function toNodeError(error: unknown): NodeJS.ErrnoException {
+  return isNodeError(error) ? error : new Error(String(error));
+}
+
+function waitForConnection(req: http.ClientRequest): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    req.once('socket', (socket) => {
+      if (socket.connecting) {
+        socket.once('connect', () => resolve());
+        socket.once('error', (err) => reject(err));
+      } else {
+        resolve();
+      }
+    });
+    req.once('error', (err) => reject(err));
+  });
+}
+
+function extractNetworkErrorDetails(error: unknown): Record<string, unknown> {
+  if (!isNodeError(error)) {
+    return {};
+  }
+  const details: Record<string, unknown> = {
+    errorCode: error.code,
+    errorErrno: error.errno,
+    syscall: error.syscall,
+  };
+  if ('timeout' in error) details.timeout = error.timeout;
+  if ('reason' in error) details.reason = error.reason;
+  if ('info' in error) details.info = error.info;
+  return details;
 }
 
 /**
@@ -61,7 +110,7 @@ class BrokerServerPostResponseHandler {
   #brokerTransformer;
   #logContext: ExtendedLogContext;
   #config;
-  #brokerToken: string;
+  #connectionIdentifier: string;
   #streamingId?: string;
   #serverId;
   #role;
@@ -73,7 +122,7 @@ class BrokerServerPostResponseHandler {
    * Creates a new handler for posting responses to the Broker Server.
    * @param logContext - Logging context with request metadata
    * @param config - Broker configuration
-   * @param brokerToken - Token identifying the broker connection
+   * @param connectionIdentifier - Identifier for the connection that owns the response
    * @param serverId - Server identifier
    * @param requestId - Unique request identifier
    * @param role - Broker role
@@ -82,7 +131,7 @@ class BrokerServerPostResponseHandler {
   constructor(
     logContext: ExtendedLogContext,
     config,
-    brokerToken: string,
+    connectionIdentifier: string,
     serverId,
     requestId: string,
     role,
@@ -91,7 +140,7 @@ class BrokerServerPostResponseHandler {
     this.#logger = logger.child({ ...logContext, requestId });
     this.#logContext = logContext;
     this.#config = config;
-    this.#brokerToken = brokerToken;
+    this.#connectionIdentifier = connectionIdentifier;
     this.#serverId = serverId;
     this.#role = role;
     this.#requestId = requestId;
@@ -107,69 +156,156 @@ class BrokerServerPostResponseHandler {
     );
   }
 
-  async #initHttpClientRequest() {
-    try {
-      const backendHostname =
-        this.#config.universalBrokerEnabled && this.#config.universalBrokerGa
-          ? `${this.#config.brokerServerUrl}/hidden/brokers`
-          : `${this.#config.brokerServerUrl}`;
+  async #initHttpClientRequest(): Promise<void> {
+    const backendHostname =
+      this.#config.universalBrokerEnabled && this.#config.universalBrokerGa
+        ? `${this.#config.brokerServerUrl}/hidden/brokers`
+        : `${this.#config.brokerServerUrl}`;
 
-      let url = new URL(
-        `${backendHostname}/response-data/${this.#brokerToken}/${
-          this.#streamingId
+    let url = new URL(
+      `${backendHostname}/response-data/${this.#connectionIdentifier}/${
+        this.#streamingId
+      }`,
+    );
+
+    url = addServerIdAndRoleQS(url, this.#serverId, this.#role);
+
+    const brokerServerPostRequestUrl = url.toString();
+
+    const options = {
+      method: 'post',
+      headers: {
+        'Snyk-Request-Id': `${this.#requestId}`,
+        'Snyk-acting-org-public-id': `${this.#logContext.actingOrgPublicId}`,
+        'Snyk-acting-group-public-id': `${
+          this.#logContext.actingGroupPublicId
         }`,
-      );
+        'Snyk-product-line': `${this.#logContext.productLine}`,
+        'Snyk-flow-name': `${this.#logContext.flow}`,
+        'Content-Type': BROKER_CONTENT_TYPE,
+        'user-agent': 'Snyk Broker client ' + version,
+        'x-broker-client-version': version,
+      },
+      timeout: this.#config.brokerClientPostTimeout
+        ? parseInt(this.#config.brokerClientPostTimeout)
+        : 1200000, // ms -> 20 minutes
+    };
 
-      url = addServerIdAndRoleQS(url, this.#serverId, this.#role);
+    const logger = this.#logger.child({
+      method: options.method,
+      url: brokerServerPostRequestUrl,
+    });
 
-      const brokerServerPostRequestUrl = url.toString();
+    if (this.#config.universalBrokerGa && isOAuthClientInitialized()) {
+      options.headers['authorization'] = await getAccessToken();
+    }
 
-      const options = {
-        method: 'post',
-        headers: {
-          'Snyk-Request-Id': `${this.#requestId}`,
-          'Snyk-acting-org-public-id': `${this.#logContext.actingOrgPublicId}`,
-          'Snyk-acting-group-public-id': `${
-            this.#logContext.actingGroupPublicId
-          }`,
-          'Snyk-product-line': `${this.#logContext.productLine}`,
-          'Snyk-flow-name': `${this.#logContext.flow}`,
-          'Content-Type': BROKER_CONTENT_TYPE,
-          Connection: 'close',
-          'user-agent': 'Snyk Broker client ' + version,
-          'x-broker-client-version': version,
-        },
-        timeout: this.#config.brokerClientPostTimeout
-          ? parseInt(this.#config.brokerClientPostTimeout)
-          : 1200000, // ms -> 20 minutes
-      };
-
-      const logger = this.#logger.child({
-        method: options.method,
-        url: brokerServerPostRequestUrl,
-      });
-
-      if (getAuthConfig().accessToken && this.#config.universalBrokerGa) {
-        options.headers['authorization'] =
-          getAuthConfig().accessToken.authHeader;
-      }
+    // retries are limited to connection establishment, once an upload has started,
+    // a reset has an unknown delivery outcome and replay could duplicate a response
+    const retryErrors: string[] = [];
+    for (let attempt = 0; attempt <= CONNECTION_MAX_RETRIES; attempt++) {
+      const startTime = performance.now();
 
       this.#brokerSrvPostRequestHandler = client.request(
         brokerServerPostRequestUrl,
         options,
       );
 
+      const proxyConfig = {
+        httpProxy: process.env.HTTP_PROXY || process.env.http_proxy || null,
+        httpsProxy: process.env.HTTPS_PROXY || process.env.https_proxy || null,
+        noProxy: process.env.NO_PROXY || process.env.no_proxy || null,
+      };
+      if (proxyConfig.httpProxy || proxyConfig.httpsProxy) {
+        logger.debug(
+          { ...proxyConfig },
+          'Using proxy configuration for POST to Broker Server',
+        );
+      }
+
+      this.#brokerSrvPostRequestHandler.on('socket', (socket) => {
+        // reused sockets are already connected; connection listeners attached
+        // here would never fire and would retain this request's context
+        if (!socket.connecting) return;
+
+        const lookupTime = performance.now();
+        const onLookup = (
+          err: Error | null,
+          address: string,
+          family: string | number,
+          host: string,
+        ) => {
+          logger.debug(
+            {
+              requestId: this.#requestId,
+              streamingId: this.#streamingId,
+              dnsLookupDurationMs: performance.now() - lookupTime,
+              resolvedAddress: address,
+              addressFamily: family,
+              hostname: host,
+              dnsError: err?.message || null,
+            },
+            'Completed DNS lookup for POST to Broker Server',
+          );
+        };
+        socket.once('lookup', onLookup);
+        socket.once('connect', () => {
+          // direct IP connections may not emit lookup; avoid retaining request context
+          socket.off('lookup', onLookup);
+          logger.debug(
+            {
+              requestId: this.#requestId,
+              streamingId: this.#streamingId,
+              tcpConnectDurationMs: performance.now() - lookupTime,
+              upstreamLocalAddress: socket.localAddress,
+              upstreamLocalPort: socket.localPort,
+              upstreamRemoteAddress: socket.remoteAddress,
+              upstreamRemotePort: socket.remotePort,
+            },
+            'Established TCP connection details for POST to Broker Server',
+          );
+        });
+        const tlsSocket = socket as import('tls').TLSSocket;
+        if (typeof tlsSocket.isSessionReused !== 'function') return;
+        tlsSocket.once('secureConnect', () => {
+          const isTlsReused = tlsSocket.isSessionReused();
+          if (isTlsReused) {
+            logger.debug(
+              {
+                requestId: this.#requestId,
+                streamingId: this.#streamingId,
+              },
+              'Reusing existing TLS session for POST to Broker Server',
+            );
+          } else {
+            const cert = tlsSocket.getPeerCertificate(false);
+            logger.debug(
+              {
+                requestId: this.#requestId,
+                streamingId: this.#streamingId,
+                fingerprint: cert.fingerprint,
+              },
+              'Established new TLS session for POST to Broker Server',
+            );
+          }
+        });
+      });
+
       this.#brokerSrvPostRequestHandler
         .on('error', (e) => {
           logger.error(
             {
+              durationMs: performance.now() - startTime,
               error: e.message,
               errDetails: e,
               stackTrace: new Error('stacktrace generator').stack,
+              streamingID: this.#streamingId,
+              requestId: this.#requestId,
+              brokerServerUrl: this.#config.brokerServerUrl,
+              ...extractNetworkErrorDetails(e),
             },
             'received error sending data via POST to Broker Server',
           );
-          this.#buffer.end(e.message);
         })
         .on('timeout', () => {
           const timeoutError = new Error(
@@ -179,6 +315,7 @@ class BrokerServerPostResponseHandler {
           // (whichever timeout is shorter). Check buffer state to help diagnose.
           logger.error(
             {
+              durationMs: performance.now() - startTime,
               error: timeoutError.message,
               errDetails: timeoutError,
               timeout: options.timeout,
@@ -193,96 +330,171 @@ class BrokerServerPostResponseHandler {
             'Upstream request to Broker Server timed out',
           );
           this.#brokerSrvPostRequestHandler?.destroy();
-          this.#buffer.end(timeoutError.message);
         })
         .on('response', async (r) => {
+          const diagnosticHeaders = {
+            via: r.headers['via'] || null,
+            xForwardedFor: r.headers['x-forwarded-for'] || null,
+            xForwardedHost: r.headers['x-forwarded-host'] || null,
+            xRealIp: r.headers['x-real-ip'] || null,
+            server: r.headers['server'] || null,
+          };
+          const hasDiagnosticHeaders = Object.values(diagnosticHeaders).some(
+            (v) => v !== null,
+          );
+          if (hasDiagnosticHeaders) {
+            logger.debug(
+              {
+                requestId: this.#requestId,
+                streamingId: this.#streamingId,
+                ...diagnosticHeaders,
+              },
+              'Received response diagnostic headers from Broker Server POST',
+            );
+          }
           r.on('error', async (err) => {
             logger.error(
               {
+                durationMs: performance.now() - startTime,
                 error: err.message,
                 errDetails: err,
                 stackTrace: new Error('stacktrace generator').stack,
+                ...extractNetworkErrorDetails(err),
               },
               'Stream Response error in POST to Broker Server',
             );
           });
-          if (r.statusCode !== 200) {
-            const body = await readBody(r).catch(() => '');
-            logger.error(
-              {
-                responseStatus: r.statusCode?.toString(),
-                error: body,
-                responseHeaders: JSON.stringify(r.headers),
-                statusMessage: r.statusMessage,
-                stackTrace: new Error('stacktrace generator').stack,
-              },
-              'Received unexpected HTTP response POSTing data to Broker Server',
+          if (
+            r.statusCode === 401 &&
+            this.#config.universalBrokerGa &&
+            isOAuthClientInitialized()
+          ) {
+            // Stream already sent; can't replay. Drop the rejected token so the
+            // next request/renewal fetches a fresh one.
+            logger.warn(
+              { streamingId: this.#streamingId },
+              'Broker Server rejected POST with 401; invalidating cached OAuth token.',
             );
+            invalidateToken();
           }
+          if (r.statusCode === 200) {
+            r.resume();
+            return;
+          }
+          const body = await readBody(r).catch(() => '');
+          logger.error(
+            {
+              durationMs: performance.now() - startTime,
+              responseStatus: r.statusCode?.toString(),
+              error: body,
+              responseHeaders: JSON.stringify(r.headers),
+              statusMessage: r.statusMessage,
+              stackTrace: new Error('stacktrace generator').stack,
+            },
+            'Received unexpected HTTP response POSTing data to Broker Server',
+          );
         })
         .on('finish', () => {
-          logger.debug('Finish Post Request Handler Event');
+          logger.debug(
+            {
+              durationMs: performance.now() - startTime,
+            },
+            'Finish Post Request Handler Event',
+          );
         })
         .on('close', () => {
-          logger.debug('Close Post Request Handler Event');
+          logger.debug(
+            {
+              durationMs: performance.now() - startTime,
+            },
+            'Close Post Request Handler Event',
+          );
         });
 
       logger.debug('POST Request Client setup');
-    } catch (err) {
-      this.#logger.error(
-        { errorDetails: err },
-        'Error init Client for POST Broker Server Stream',
-      );
+
+      try {
+        await waitForConnection(this.#brokerSrvPostRequestHandler);
+        this.#brokerSrvPostRequestHandler.setHeader(
+          'snyk-broker-retry-count',
+          `${attempt}`,
+        );
+        if (attempt > 0) {
+          this.#brokerSrvPostRequestHandler.setHeader(
+            'snyk-broker-retry-errors',
+            retryErrors.join(','),
+          );
+        }
+        return;
+      } catch (e) {
+        this.#brokerSrvPostRequestHandler.destroy();
+
+        const connectionError = toNodeError(e);
+        const errorCode = connectionError.code;
+        const isRetryable =
+          errorCode !== undefined && RETRYABLE_ERROR_CODES.has(errorCode);
+
+        if (isRetryable && attempt < CONNECTION_MAX_RETRIES) {
+          retryErrors.push(errorCode);
+          this.#logger.debug(
+            {
+              attempt: attempt + 1,
+              maxRetries: CONNECTION_MAX_RETRIES,
+              errorCode,
+              error: connectionError.message,
+            },
+            'Retrying connection to Broker Server',
+          );
+          await new Promise((resolve) =>
+            setTimeout(resolve, CONNECTION_RETRY_DELAY_MS),
+          );
+          continue;
+        }
+
+        if (isRetryable) {
+          this.#logger.error(
+            {
+              attempt: attempt + 1,
+              error: connectionError.message,
+              errorCode,
+            },
+            `Failed to establish connection to Broker Server after ${
+              attempt + 1
+            } attempt(s)`,
+          );
+        }
+        throw connectionError;
+      }
     }
   }
 
   #sendIoData(ioData) {
-    const ioDataLength = ioData.length;
+    const metadata = Buffer.from(ioData, 'utf8');
+    const ioDataLength = metadata.length;
     this.#logger.debug(
       { ioDataLength },
       `sending ioData (Status & Headers) to Broker Server`,
     );
-    // Would be nice if there were a Unit32Array or a writeUint32 method, but noooooo...
-    const ioDataLengthBinary = new Uint8Array(4);
-    ioDataLengthBinary[0] = ioDataLength & 0xff;
-    ioDataLengthBinary[1] = (ioDataLength >> 8) & 0xff;
-    ioDataLengthBinary[2] = (ioDataLength >> 16) & 0xff;
-    ioDataLengthBinary[3] = (ioDataLength >> 24) & 0xff;
+    const ioDataLengthBinary = Buffer.allocUnsafe(4);
+    ioDataLengthBinary.writeUInt32LE(ioDataLength);
     this.#buffer.cork();
     this.#buffer.write(ioDataLengthBinary);
-    this.#buffer.write(ioData);
+    this.#buffer.write(metadata);
     this.#buffer.uncork();
   }
 
   #handleRequestError() {
-    // For reasons unknown, doing foo.on(this.#func)
-    // doesn't work - you need return a function from here
     return (error: Error) => {
       this.#logger.error(
         {
           errorDetails: error,
           stackTrace: new Error('stacktrace generator').stack,
+          streamingID: this.#streamingId,
         },
         'received error from downstream request while streaming data to Broker Server',
       );
-      // If we already have a buffer object, then we've already started sending data back to the original requestor,
-      // so we have to destroy the stream and let that flow through the system
-      // If we *don't* have a buffer object, then there was a major failure with the request (e.g., host not found), so
-      // we will forward that directly to the Broker Server
-      if (this.#buffer) {
-        this.#buffer.end(error.message);
-      } else {
-        const body = JSON.stringify({ error: error });
-        this.#sendIoData(
-          JSON.stringify({
-            status: 500,
-            headers: {
-              'Content-Length': `${body.length}`,
-              'Content-Type': 'application/json',
-            },
-          }),
-        );
-      }
+      // Downstream status already streamed - cannot send an updated status code.
+      this.#buffer.end(error.message);
     };
   }
 
@@ -294,32 +506,58 @@ class BrokerServerPostResponseHandler {
    */
   async forwardRequest(response: http.IncomingMessage, streamingID) {
     const config = this.#config;
+    const connectionIdentifier = this.#connectionIdentifier;
     try {
       this.#streamingId = streamingID;
       let prevPartialChunk;
-      response.socket.on('error', (err) => {
-        this.#logger.error(
-          {
-            error: err.message,
-            errDetails: err,
-            stackTrace: new Error('stacktrace generator').stack,
-          },
-          'Socket Response error in Streaming from downstream',
-        );
-      });
-      const status = response?.statusCode || 500;
+      const downstreamSocket = response.socket;
       this.#logger.debug(
         {
-          responseStatus: status.toString(),
+          downstreamLocalAddress: downstreamSocket?.localAddress,
+          downstreamLocalPort: downstreamSocket?.localPort,
+          downstreamRemoteAddress: downstreamSocket?.remoteAddress,
+          downstreamRemotePort: downstreamSocket?.remotePort,
+          streamingID,
         },
-        'response received, setting up stream to Broker Server',
+        'downstream TCP connection details',
       );
-      const isResponseJson = isJson(response.headers);
+      const status = response?.statusCode || 500;
+      // Promote non-2xx responses from the downstream SCM to WARN so they
+      // are visible at default log level. Without this, operators (and
+      // customers) had to enable LOG_LEVEL=debug to diagnose 401/403/5xx
+      // from their SCM — and then drown in TLS/TCP/chunk chatter.
+      // 404 is excluded because some SCM integrations rely on 404-as-probe
+      // (e.g. "does this repo exist?") on the happy path; emitting WARN for
+      // them would itself become noise.
+      if (status >= 400 && status !== 404) {
+        this.#logger.warn(
+          {
+            responseStatus: status.toString(),
+            streamingID,
+          },
+          'Non-2xx response from downstream SCM',
+        );
+      } else {
+        this.#logger.debug(
+          {
+            responseStatus: status.toString(),
+          },
+          'response received, setting up stream to Broker Server',
+        );
+      }
+      const substitutionPolicy = getResponseBodyUrlSubstitutionPolicy(
+        config,
+        response.headers,
+      );
+      const errorType = classifyDownstreamStatus(status);
       const ioData = JSON.stringify({
         status,
-        headers: response.headers,
+        headers: substitutionPolicy.headers,
+        errorType,
       });
+
       await this.#initHttpClientRequest();
+
       this.#sendIoData(ioData);
       this.#logger.debug('successfully sent status & headers to Broker Server');
       // TODO: break into 2 distinct transform, only to add to pipeline if conditions are met
@@ -336,11 +574,12 @@ class BrokerServerPostResponseHandler {
             { chunkLength: chunk.length, httpBody },
             'writing data to buffer',
           );
-          if (config.RES_BODY_URL_SUB && isResponseJson) {
+          if (substitutionPolicy.applies) {
             const { newChunk, partial } = replaceUrlPartialChunk(
               Buffer.from(chunk).toString(),
               prevPartialChunk,
               config,
+              connectionIdentifier,
             );
             prevPartialChunk = partial;
             chunk = newChunk;
@@ -352,13 +591,13 @@ class BrokerServerPostResponseHandler {
 
       if (
         (config && config.LOG_ENABLE_BODY === 'true') ||
-        (config.RES_BODY_URL_SUB && isResponseJson)
+        substitutionPolicy.applies
       ) {
         this.#logger.debug('Pipelining with body logging on or Body replace ');
         await pipeline(
           response,
-          this.#buffer,
           this.#brokerTransformer,
+          this.#buffer,
           this.#brokerSrvPostRequestHandler!, // initialized in #initHttpClientRequest above
         );
       } else {
@@ -374,6 +613,7 @@ class BrokerServerPostResponseHandler {
         { errorDetails: err },
         'Error in forwarding the request to broker server pipeline',
       );
+      this.#buffer.destroy();
     }
   }
 
@@ -391,16 +631,26 @@ class BrokerServerPostResponseHandler {
       { responseData, body },
       'posting internal response back to Broker Server as it is expecting streaming response',
     );
-    await this.#initHttpClientRequest();
-    pipeline(this.#buffer, this.#brokerSrvPostRequestHandler!); // initialized in #initHttpClientRequest above
+    try {
+      await this.#initHttpClientRequest();
+    } catch (err) {
+      this.#logger.error(
+        { errorDetails: err },
+        'Error establishing connection for POST to Broker Server',
+      );
+      this.#buffer.destroy();
+      return;
+    }
+    // sendData intentionally resolves after scheduling the upload. The request
+    // and buffer listeners above log stream failures; own the detached pipeline
+    // rejection here without logging the same transport error a second time.
+    void pipeline(this.#buffer, this.#brokerSrvPostRequestHandler!).catch(
+      () => undefined,
+    );
     this.#sendIoData(JSON.stringify(responseData));
     this.#buffer.write(JSON.stringify(body));
     this.#buffer.end();
   }
-}
-
-function isJson(responseHeaders) {
-  return responseHeaders['content-type']?.includes('json') || false;
 }
 
 function readBody(response: http.IncomingMessage): Promise<string> {
